@@ -4,7 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00 is complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, and deterministic tests. Product features such as storage, search, threading, scoring, AI-query, and dashboard have not been implemented yet.
+Phase 00 and Phase 01 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, and basic search.
+
+Product features not yet implemented: threading, importance/urgency scoring, attention queue, AI-query, and dashboard.
 
 Start by reading:
 
@@ -15,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 01: foundation, schema, replay, storage, and basic search.
+The next recommended implementation step is Phase 02: live thread classification and evolving thread state.
 
 ## Product Direction
 
@@ -101,4 +103,4 @@ If a golden fixture or quality threshold changes, document why.
 
 ## What To Do Next
 
-Begin Phase 01 by adding local storage, idempotent ingestion, message projection, replay-to-storage rebuild, and basic search. Update Phase 01 evals first, then implement. Keep the Phase 00 cumulative evals passing.
+Begin Phase 02 by adding thread fixtures and evals first, then implement deterministic thread assignment and evolving thread state. Keep Phase 00 and Phase 01 cumulative evals passing.

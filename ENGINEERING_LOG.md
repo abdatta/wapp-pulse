@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure exists; product features are not started.
-- Current recommended next step: Phase 01.
+- Production code: Phase 00 eval infrastructure and Phase 01 storage/search foundation exist. Threading, scoring, AI-query, and dashboard are not started.
+- Current recommended next step: Phase 02.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -85,23 +85,38 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added Phase 01 storage/search fixture with direct chat, group chat, promotional chat, duplicate event, delayed event, edit, delete, private excluded chat, and malformed event.
+- Added SQLite-backed `LocalMessageStore` using Node's built-in `node:sqlite`.
+- Added local tables for chats, senders, events, projected messages, and FTS5 search index.
+- Added idempotent ingestion keyed by internal `eventId`.
+- Added message projection for `message.created`, `message.edited`, and `message.deleted`.
+- Added private-chat exclusion from search index and search results.
+- Added replay-to-storage ingestion utility.
+- Added Phase 01 eval suite and `npm run eval:phase01`.
+- Updated cumulative evals to include Phase 00 and Phase 01.
+- Added deterministic tests for storage initialization, idempotent ingestion, projection, search filters, private exclusion, and Phase 01 eval reporting.
 
 ### Bugs or Failures Found
 
-- None yet.
+- No failing Phase 01 implementation bugs after the first verification run.
+- Node emits an experimental warning for the built-in `node:sqlite` module. This does not fail tests or evals, but it is a production consideration for later phases.
 
 ### Fixes Made
 
-- None yet.
+- None required after initial Phase 01 verification.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 17 tests passed and 0 failed.
+- `npm run eval:phase00`: passed, 11 checks passed and 0 failed.
+- `npm run eval:phase01`: passed, 17 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 28 checks passed and 0 failed.
+- Manual leak scan of generated Phase 01 and cumulative reports found no occurrences of the synthetic private/secret strings.
 
 ### Decision
 
-- Pending Phase 00 completion.
+- Phase 01 passes its quality threshold. Proceed to Phase 02.
 
 ## Phase 02: Live Thread Classification and Evolving Thread State
 

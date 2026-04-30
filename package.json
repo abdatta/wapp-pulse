@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
     "eval:phase00": "npm run build && node dist/src/evals/runPhase00.js",
+    "eval:phase01": "npm run build && node dist/src/evals/runPhase01.js",
     "eval:cumulative": "npm run build && node dist/src/evals/runCumulative.js"
   },
   "devDependencies": {
