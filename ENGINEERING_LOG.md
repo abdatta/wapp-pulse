@@ -181,12 +181,16 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 - Implement reason codes and confidence.
 - Implement attention queue.
 - Implement noise suppression.
+- Implement stale/decay behavior so old urgent items move down deterministically.
+- Keep scoring as pure/testable as practical instead of continuing to grow the local store as a catch-all.
 
 ### Eval Strategy
 
 - Urgent item recall tests.
 - Promotional false-positive tests.
+- Frozen-clock staleness/decay tests.
 - Explanation coverage tests.
+- Private exclusion tests for score rows, score reasons, alerts, and attention queue output.
 - Cumulative Phase 00-03 evals.
 
 ### Implementation Summary
@@ -214,17 +218,19 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 ### Planned Work
 
 - Implement retrieval-first AI-query.
+- Implement evidence sufficiency checks before generation.
 - Implement citations.
 - Implement "not enough evidence" behavior.
-- Implement redaction before prompts.
+- Implement redaction before evidence packs, prompts, provider calls, logs, reports, and returned payloads.
 - Add AI-eval harness for generated answers.
 
 ### Eval Strategy
 
 - Retrieval correctness tests.
+- Evidence sufficiency tests.
 - Citation tests.
 - Unsupported answer tests.
-- Prompt privacy tests.
+- Evidence pack, prompt, log/report, and output privacy tests.
 - AI rubric evals for groundedness and usefulness.
 - Cumulative Phase 00-04 evals.
 
@@ -253,6 +259,7 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 ### Planned Work
 
 - Implement local dashboard.
+- Implement a minimal local API boundary first.
 - Implement message, search, thread, attention, and AI-query views.
 - Add privacy indicators.
 - Add E2E tests.
@@ -260,7 +267,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 ### Eval Strategy
 
 - Replay-to-dashboard E2E tests.
-- UI privacy boundary tests.
+- Replay-to-local-API integration tests.
+- API and UI privacy boundary tests.
 - Cumulative Phase 00-05 evals.
 
 ### Implementation Summary
@@ -291,6 +299,7 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 - Improve reliability.
 - Complete documentation.
 - Run final cumulative evals.
+- Decide and document whether to keep experimental `node:sqlite` for MVP packaging or replace it.
 - Document limitations and future connector path.
 
 ### Eval Strategy
@@ -298,6 +307,7 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 - Full regression suite.
 - Larger corpus performance evals.
 - Final product evals.
+- Storage/runtime packaging smoke checks.
 - Privacy and read-only checks.
 
 ### Implementation Summary

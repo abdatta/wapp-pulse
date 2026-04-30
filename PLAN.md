@@ -194,6 +194,7 @@ Score messages and threads and surface an explainable attention queue.
 - Attention queue.
 - Alert thresholds.
 - Noise suppression for promotional chats.
+- Staleness and urgency decay so old urgent messages do not stay permanently pinned.
 - Score updates when thread state changes.
 
 ### Out of Scope
@@ -214,8 +215,10 @@ Score messages and threads and surface an explainable attention queue.
 ### Acceptance Criteria
 
 - Golden urgent messages rank above non-urgent noise.
+- Stale urgent messages decay or move down according to deterministic rules.
 - Scores include reason codes and confidence.
 - Private excluded chats are never scored or alerted.
+- Private excluded chats are absent from score rows, attention queue rows, and score reasons.
 - Cumulative ingestion, search, and threading evals still pass.
 
 ### Verification Commands
@@ -232,6 +235,8 @@ npm run eval:cumulative
 - Attention queue recall for golden urgent items meets threshold.
 - False-positive rate on noisy promotional scenarios remains below threshold.
 - All score outputs are explainable.
+- Staleness/decay behavior passes frozen-clock regression tests.
+- Zero tolerated leakage from private excluded chats into scores, score explanations, or attention queue output.
 
 ## Phase 04: Searchable and AI-Queryable Corpus
 
@@ -242,10 +247,11 @@ Add evidence-backed AI-query behavior on top of deterministic retrieval.
 ### Scope
 
 - Retrieval pipeline.
+- Evidence sufficiency checks before generation.
 - Citation model.
 - Grounded answer generation.
 - "Not enough evidence" behavior.
-- Redaction before model calls.
+- Redaction before retrieval output, prompt construction, model calls, logs, reports, and returned AI-query payloads.
 - AI-eval harness for answer quality and groundedness.
 
 ### Out of Scope
@@ -266,6 +272,7 @@ Add evidence-backed AI-query behavior on top of deterministic retrieval.
 ### Acceptance Criteria
 
 - Queries retrieve relevant evidence from local messages.
+- Retrieved evidence must be sufficient for the requested claim, not merely topically related.
 - Answers cite supporting messages.
 - Unsupported questions return "not enough evidence".
 - Private excluded chats and secrets are omitted from prompts and outputs.
@@ -284,8 +291,9 @@ npm run eval:cumulative
 ### Quality Threshold
 
 - Deterministic retrieval tests pass.
+- Evidence sufficiency tests pass before answer generation is allowed.
 - AI groundedness and usefulness meet rubric thresholds.
-- Zero tolerated leakage from private excluded chats into AI prompts.
+- Zero tolerated leakage from private excluded chats into evidence packs, AI prompts, logs, reports, returned answers, or citations.
 
 ## Phase 05: Minimal Local Dashboard
 
@@ -296,6 +304,7 @@ Expose the local message intelligence workflow in a minimal usable dashboard.
 ### Scope
 
 - Local dashboard app.
+- Minimal local API layer with privacy-filtered endpoints.
 - Message list.
 - Thread view.
 - Search UI.
@@ -321,6 +330,7 @@ Expose the local message intelligence workflow in a minimal usable dashboard.
 ### Acceptance Criteria
 
 - User can inspect messages, search, view threads, and triage attention items locally.
+- Dashboard consumes the same privacy-filtered API paths that tests exercise.
 - Dashboard clearly indicates local-first and read-only boundaries.
 - Private excluded chats are absent from views.
 - E2E evals exercise replay-to-dashboard flows.
@@ -338,7 +348,7 @@ npm run eval:cumulative
 ### Quality Threshold
 
 - E2E tests pass on seeded fixtures.
-- No visual or API path exposes private excluded chats.
+- API integration tests and E2E tests prove no visual or API path exposes private excluded chats.
 - Dashboard remains usable on standard desktop and narrow viewport sizes.
 
 ## Phase 06: Reliability, Polish, Documentation, and Final Evals
@@ -355,6 +365,7 @@ Harden the MVP, finish documentation, and run final cumulative evals.
 - Final eval reports.
 - Performance checks on larger synthetic corpora.
 - Packaging notes for local use.
+- Decision on whether experimental `node:sqlite` remains acceptable for the MVP package or should be replaced before packaging.
 
 ### Out of Scope
 
@@ -376,6 +387,7 @@ Harden the MVP, finish documentation, and run final cumulative evals.
 - Full cumulative eval suite passes.
 - Final product evals pass quality thresholds.
 - Documentation explains local-first boundaries, connector architecture, privacy controls, and workflow.
+- Documentation records the SQLite/runtime choice and any remaining production caveats.
 - Known limitations are documented.
 
 ### Verification Commands
@@ -394,3 +406,4 @@ npm run eval:cumulative
 - All phase quality gates pass.
 - Final eval report is reproducible.
 - Privacy and read-only constraints are verified.
+- Storage/runtime packaging decision is documented and tested by final smoke commands.

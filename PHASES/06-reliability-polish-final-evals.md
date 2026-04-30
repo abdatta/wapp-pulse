@@ -16,6 +16,8 @@ After the core product works, the final phase ensures it is reliable, understand
 - Complete README and developer documentation.
 - Document local-first storage, privacy boundaries, and connector architecture.
 - Document how to run phase and cumulative evals.
+- Decide whether experimental `node:sqlite` remains acceptable for MVP packaging or should be replaced with a stable SQLite dependency.
+- Document the chosen storage/runtime decision and its implications.
 - Document known limitations and future real connector path.
 - Clean up eval reports and regression fixtures.
 
@@ -32,6 +34,7 @@ After the core product works, the final phase ensures it is reliable, understand
 - Larger synthetic corpus replay.
 - Failure recovery tests.
 - Documentation command checks.
+- Storage/runtime packaging smoke checks.
 - Privacy and read-only constraint audit.
 
 ## Incremental Evals That Include Previous Phases
@@ -47,6 +50,7 @@ After the core product works, the final phase ensures it is reliable, understand
 - Performance smoke tests for larger fixtures.
 - Recovery and error handling tests.
 - Documentation command smoke tests.
+- Storage/runtime smoke tests that exercise the final packaged command path.
 - Final privacy leak checks.
 
 ## AI-Based Evals Required
@@ -60,6 +64,7 @@ Run all established AI-evals for generated answers or subjective summaries. Add 
 - No private-chat or secret leakage.
 - Final eval report is reproducible.
 - Documentation accurately describes current capabilities and limitations.
+- Storage/runtime choice is documented, justified, and verified by final smoke commands.
 
 ## Verification Commands
 
@@ -77,6 +82,7 @@ npm run eval:cumulative
 - Larger corpora reveal slow search, thread, or scoring paths.
 - Error paths are untested.
 - Eval reports are not reproducible.
+- `node:sqlite` experimental runtime behavior blocks packaging or causes install/run drift.
 - Future connector wording implies live WhatsApp support exists before it does.
 
 ## Done Criteria

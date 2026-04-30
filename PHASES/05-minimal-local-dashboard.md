@@ -11,6 +11,8 @@ The user needs a practical interface for triage and inspection. The dashboard sh
 ## Implementation Tasks
 
 - Implement local server/API if needed.
+- Define a minimal local API boundary before UI wiring.
+- Ensure dashboard views consume the same privacy-filtered API paths covered by integration tests.
 - Implement message list view.
 - Implement search UI with filters.
 - Implement thread detail view.
@@ -31,6 +33,7 @@ The user needs a practical interface for triage and inspection. The dashboard sh
 ## Phase-Specific Evals
 
 - Replay-to-dashboard E2E flow.
+- Replay-to-local-API integration flow.
 - Search UI returns expected fixture messages.
 - Thread view shows expected thread state.
 - Attention queue shows expected ordering and reasons.
@@ -46,6 +49,7 @@ The user needs a practical interface for triage and inspection. The dashboard sh
 ## Deterministic Tests Required
 
 - API integration tests.
+- Endpoint-level privacy tests for messages, threads, scores, attention queue, and AI-query responses.
 - UI component tests where useful.
 - E2E tests with seeded fixture database.
 - Privacy boundary UI/API tests.
@@ -58,7 +62,7 @@ Required only for AI-generated content displayed in the dashboard. Reuse Phase 0
 ## Quality Threshold
 
 - E2E tests pass.
-- No private excluded chats appear in UI or API responses.
+- API integration tests and E2E tests show no private excluded chats appear in UI or API responses.
 - Search, thread, attention, and AI-query flows remain consistent with backend evals.
 - No regressions in cumulative Phase 00-04 evals.
 
@@ -75,6 +79,7 @@ npm run eval:cumulative
 ## Expected Failure Modes
 
 - UI calls an endpoint that bypasses privacy filters.
+- API endpoint returns a wider shape than the UI expects and leaks private/raw fields.
 - Dashboard displays stale thread or score state.
 - Search filters disagree with backend evals.
 - AI citations are hidden or disconnected from evidence.

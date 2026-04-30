@@ -51,7 +51,9 @@ Do not skip cumulative evals. Do not proceed to the next phase if the current ph
 - Private-chat exclusion happens before indexing, scoring, dashboard display, embeddings, AI prompts, and summaries.
 - Logs, eval reports, prompts, and outputs must redact secrets and configured sensitive identifiers.
 - AI-query must be retrieval-first and evidence-backed.
+- AI-query must check evidence sufficiency before generation; topically related messages are not enough.
 - Unsupported AI-query answers must say "not enough evidence".
+- Dashboard endpoints must return privacy-filtered data; do not rely on UI components to hide private/raw fields.
 
 ## Phase Map
 
@@ -100,6 +102,10 @@ If a golden fixture or quality threshold changes, document why.
 - Prefer deterministic rules before AI behavior.
 - Keep AI behavior behind explicit retrieval, redaction, evidence, and eval boundaries.
 - Add focused tests with every behavioral change.
+- For Phase 03, include stale/urgency decay evals and prove private chats are absent from score rows, score reasons, alerts, and attention queue output.
+- For Phase 04, sanitize evidence packs before returning/logging them, not only before model provider calls.
+- For Phase 05, define and test the local API boundary before wiring UI views.
+- For Phase 06, decide whether experimental `node:sqlite` is acceptable for MVP packaging or should be replaced.
 
 ## What To Do Next
 

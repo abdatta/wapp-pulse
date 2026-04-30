@@ -29,6 +29,8 @@ Required scenario coverage:
 - Reconnection-like replay.
 - Private-chat exclusion.
 - Messages containing secrets, tokens, phone-like values, and credential-like text for redaction tests.
+- Stale urgent messages and frozen-clock decay scenarios.
+- Topically related but insufficient evidence scenarios for AI-query refusal.
 
 Each scenario should define:
 
@@ -93,25 +95,29 @@ It must not be treated as a production connector. It exists to make development 
 
 - Importance and urgency ranking tests.
 - Attention queue recall and false-positive tests.
+- Staleness and urgency decay tests with frozen clocks.
 - Reason-code tests.
 - Noise suppression tests.
-- Private exclusion from scoring and alerts.
+- Private exclusion from score storage, score reasons, alerts, and attention queue rows.
 
 ### Phase 04
 
 - Retrieval correctness tests.
+- Evidence sufficiency tests.
 - Citation completeness tests.
 - "Not enough evidence" tests.
-- Prompt redaction and private exclusion tests.
+- Redaction and private exclusion tests for evidence packs, prompts, logs, reports, returned answers, and citations.
 - AI rubric evals for groundedness, usefulness, and refusal when unsupported.
 
 ### Phase 05
 
 - Replay-to-dashboard E2E tests.
+- Replay-to-local-API integration tests.
 - Search UI tests.
 - Thread view tests.
 - Attention queue UI tests.
 - Privacy boundary UI/API tests.
+- Endpoint-level tests that prove UI-visible API shapes cannot expose private/raw fields.
 
 ### Phase 06
 
@@ -119,6 +125,7 @@ It must not be treated as a production connector. It exists to make development 
 - Larger corpus performance evals.
 - Failure recovery tests.
 - Documentation checks.
+- Storage/runtime packaging decision checks.
 - Final privacy and read-only constraint checks.
 
 ## Incremental Evals for Each Phase
@@ -147,6 +154,7 @@ Final evals should verify:
 - Importance and urgency ranking.
 - Attention queue usefulness.
 - Evidence-backed AI-query.
+- Evidence sufficiency gates before answer generation.
 - "Not enough evidence" behavior.
 - Private-chat exclusion across every layer.
 - Redaction in logs, reports, prompts, and outputs.
@@ -178,8 +186,9 @@ Feature thresholds should be defined per phase:
 - Search: minimum precision and recall on golden fixtures.
 - Threading: minimum assignment precision and recall plus rationale coverage.
 - Scoring: minimum urgent-item recall and maximum noisy false-positive rate.
-- AI-query: groundedness, citation accuracy, and usefulness rubric thresholds.
-- Dashboard: E2E pass rate and privacy boundary checks.
+- Scoring: minimum urgent-item recall, maximum noisy false-positive rate, deterministic stale/decay behavior, and reason coverage.
+- AI-query: evidence sufficiency, groundedness, citation accuracy, refusal quality, privacy, and usefulness thresholds.
+- Dashboard: API integration pass rate, E2E pass rate, and privacy boundary checks.
 
 ## Deterministic Eval Strategy
 

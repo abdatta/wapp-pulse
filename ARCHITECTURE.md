@@ -214,6 +214,7 @@ Inputs:
 - Mentions of the user.
 - Thread activity and recency.
 - Negative signals from noisy promotional chats.
+- Frozen-clock staleness and urgency decay rules.
 
 Outputs:
 
@@ -224,6 +225,8 @@ Outputs:
 - Reason codes and short explanations.
 
 The MVP can use deterministic rules with fixture-backed thresholds. AI-assisted scoring can be future scope and must be separately evaluated.
+
+Scoring outputs should be built from pure, testable helpers where practical. If storage orchestration grows too large, scoring should be extracted out of the local store rather than adding more unrelated behavior to one class.
 
 ## Search and AI-Query Approach
 
@@ -238,11 +241,14 @@ AI-query should be retrieval-first:
 1. Parse the user question.
 2. Retrieve relevant local messages and thread context.
 3. Apply private-chat exclusion and redaction.
-4. Generate an answer using only retrieved evidence.
-5. Return citations to message ids, timestamps, and chats.
-6. Return "not enough evidence" when retrieval does not support an answer.
+4. Check whether the retrieved evidence is sufficient for the requested claim.
+5. Generate an answer using only sufficient retrieved evidence.
+6. Return citations to message ids, timestamps, and chats.
+7. Return "not enough evidence" when retrieval does not support an answer.
 
 AI-query behavior must be evaluated with deterministic retrieval checks and AI-based rubric scoring for answer quality, grounding, and usefulness.
+
+Redaction should happen before evidence packs are returned, prompts are constructed, provider calls are made, logs are written, reports are emitted, or API payloads are returned. Sanitizing only at the final provider boundary is not enough.
 
 ## Eval Harness Architecture
 
@@ -320,6 +326,7 @@ Privacy boundaries are enforced at multiple layers:
 - Storage boundary: avoid unnecessary raw payload retention.
 - Log boundary: redact phone numbers, auth tokens, secrets, and message-like credentials.
 - AI boundary: only redacted, retrieved evidence enters prompts.
+- API boundary: local dashboard endpoints must return already-filtered data shapes rather than relying on UI components to hide private fields.
 - Eval boundary: synthetic data by default.
 
 ## Failure Modes
@@ -349,4 +356,5 @@ Each phase should add tests that expose the failure modes it is most likely to i
 - Observability with privacy-preserving logs.
 - Data export and deletion.
 - Packaging for local desktop use.
+- Decide whether the experimental `node:sqlite` runtime remains acceptable for the MVP package or should be replaced with a stable SQLite dependency before final packaging.
 - Security review of connector credentials and storage.
