@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
-import { runPhase00And01CumulativeSuite } from "./phase01Suite";
+import { runPhase00To02CumulativeSuite } from "./phase02Suite";
 import { writeEvalReport } from "./report";
 
 async function main(): Promise<void> {
-  const report = await runPhase00And01CumulativeSuite({
+  const report = await runPhase00To02CumulativeSuite({
     reproCommand: "npm run eval:cumulative"
   });
 

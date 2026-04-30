@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import type { ChatKind, InternalMessageEvent, MessageEventType } from "../events/schema";
+import type { ChatKind, InternalMessageEvent } from "../events/schema";
 
 export type IngestEventResult = {
   status: "inserted" | "duplicate" | "ignored";
@@ -28,9 +28,31 @@ export type SearchFilters = {
   chatId?: string;
   senderId?: string;
   messageId?: string;
+  threadId?: string;
   occurredAfter?: string;
   occurredBefore?: string;
   limit?: number;
+};
+
+export type StoredThread = {
+  threadId: string;
+  title: string;
+  status: "active" | "resolved";
+  createdAt: string;
+  lastActivityAt: string;
+  confidence: number;
+  rationale: string[];
+  sourceMessageId: string;
+  activeMessageCount: number;
+};
+
+export type ThreadAssignment = {
+  threadId: string;
+  messageId: string;
+  assignmentReasons: string[];
+  confidence: number;
+  assignedAt: string;
+  isActive: boolean;
 };
 
 export type StoreCounts = {
@@ -38,6 +60,8 @@ export type StoreCounts = {
   messages: number;
   activeVisibleMessages: number;
   searchIndexedMessages: number;
+  threads: number;
+  activeThreads: number;
 };
 
 export class LocalMessageStore {
@@ -101,6 +125,28 @@ export class LocalMessageStore {
         source_event_id TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS threads (
+        thread_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        last_activity_at TEXT NOT NULL,
+        confidence REAL NOT NULL,
+        rationale_json TEXT NOT NULL,
+        source_message_id TEXT NOT NULL,
+        active_message_count INTEGER NOT NULL DEFAULT 0
+      );
+
+      CREATE TABLE IF NOT EXISTS thread_messages (
+        thread_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        assignment_reason_json TEXT NOT NULL,
+        confidence REAL NOT NULL,
+        assigned_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (thread_id, message_id)
+      );
+
       CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
         message_id UNINDEXED,
         text,
@@ -133,7 +179,9 @@ export class LocalMessageStore {
         this.db,
         "SELECT COUNT(*) AS count FROM messages WHERE deleted_at IS NULL AND is_private_excluded = 0"
       ),
-      searchIndexedMessages: getCount(this.db, "SELECT COUNT(*) AS count FROM search_index")
+      searchIndexedMessages: getCount(this.db, "SELECT COUNT(*) AS count FROM search_index"),
+      threads: getCount(this.db, "SELECT COUNT(*) AS count FROM threads"),
+      activeThreads: getCount(this.db, "SELECT COUNT(*) AS count FROM threads WHERE status = 'active'")
     };
   }
 
@@ -195,14 +243,121 @@ export class LocalMessageStore {
       .map((row) => String(row.message_id));
   }
 
+  public getThread(threadId: string): StoredThread | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT
+          thread_id,
+          title,
+          status,
+          created_at,
+          last_activity_at,
+          confidence,
+          rationale_json,
+          source_message_id,
+          active_message_count
+        FROM threads
+        WHERE thread_id = ?`
+      )
+      .get(threadId);
+
+    return row ? rowToStoredThread(row) : undefined;
+  }
+
+  public listThreads(activeOnly = false): StoredThread[] {
+    const where = activeOnly ? "WHERE status = 'active'" : "";
+
+    return this.db
+      .prepare(
+        `SELECT
+          thread_id,
+          title,
+          status,
+          created_at,
+          last_activity_at,
+          confidence,
+          rationale_json,
+          source_message_id,
+          active_message_count
+        FROM threads
+        ${where}
+        ORDER BY last_activity_at ASC, thread_id ASC`
+      )
+      .all()
+      .map(rowToStoredThread);
+  }
+
+  public listThreadAssignments(activeOnly = false): ThreadAssignment[] {
+    const where = activeOnly ? "WHERE is_active = 1" : "";
+
+    return this.db
+      .prepare(
+        `SELECT
+          thread_id,
+          message_id,
+          assignment_reason_json,
+          confidence,
+          assigned_at,
+          is_active
+        FROM thread_messages
+        ${where}
+        ORDER BY message_id ASC, thread_id ASC`
+      )
+      .all()
+      .map(rowToThreadAssignment);
+  }
+
+  public getThreadAssignment(messageId: string): ThreadAssignment | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT
+          thread_id,
+          message_id,
+          assignment_reason_json,
+          confidence,
+          assigned_at,
+          is_active
+        FROM thread_messages
+        WHERE message_id = ?
+        ORDER BY is_active DESC
+        LIMIT 1`
+      )
+      .get(messageId);
+
+    return row ? rowToThreadAssignment(row) : undefined;
+  }
+
+  public getThreadMessageIds(threadId: string, activeOnly = true): string[] {
+    const activeClause = activeOnly ? "AND tm.is_active = 1 AND m.deleted_at IS NULL" : "";
+
+    return this.db
+      .prepare(
+        `SELECT tm.message_id
+        FROM thread_messages tm
+        JOIN messages m ON m.message_id = tm.message_id
+        WHERE tm.thread_id = ? ${activeClause}
+        ORDER BY m.occurred_at ASC, tm.message_id ASC`
+      )
+      .all(threadId)
+      .map((row) => String(row.message_id));
+  }
+
   public searchMessages(filters: SearchFilters = {}): StoredMessage[] {
     const limit = filters.limit ?? 50;
     const params: unknown[] = [];
     const where: string[] = ["m.deleted_at IS NULL", "m.is_private_excluded = 0"];
     const hasTextQuery = typeof filters.query === "string" && filters.query.trim().length > 0;
-    const from = hasTextQuery
-      ? "messages m JOIN search_index s ON s.message_id = m.message_id"
-      : "messages m";
+    const joins: string[] = [];
+
+    if (hasTextQuery) {
+      joins.push("JOIN search_index s ON s.message_id = m.message_id");
+    }
+
+    if (filters.threadId) {
+      joins.push("JOIN thread_messages tm ON tm.message_id = m.message_id AND tm.is_active = 1");
+      where.push("tm.thread_id = ?");
+      params.push(filters.threadId);
+    }
 
     if (hasTextQuery) {
       where.push("s.text MATCH ?");
@@ -253,7 +408,7 @@ export class LocalMessageStore {
           m.deleted_at,
           m.is_private_excluded,
           m.source_event_id
-        FROM ${from}
+        FROM messages m ${joins.join(" ")}
         WHERE ${where.join(" AND ")}
         ORDER BY m.occurred_at ASC, m.message_id ASC
         LIMIT ?`
@@ -340,16 +495,25 @@ export class LocalMessageStore {
 
     if (event.eventType === "message.created") {
       this.upsertCreatedMessage(event);
+      this.assignThreadForCreatedMessage(event);
       return;
     }
 
     if (event.eventType === "message.edited") {
       this.applyEditedMessage(event);
+      const targetMessageId = event.message.editedMessageId;
+      if (targetMessageId) {
+        this.recomputeThreadForMessage(targetMessageId);
+      }
       return;
     }
 
     if (event.eventType === "message.deleted") {
       this.applyDeletedMessage(event);
+      const targetMessageId = event.message.deletedMessageId ?? event.message.messageId;
+      if (targetMessageId) {
+        this.deactivateMessageThreadAssignment(targetMessageId);
+      }
     }
   }
 
@@ -471,6 +635,255 @@ export class LocalMessageStore {
   private removeFromSearchIndex(messageId: string): void {
     this.db.prepare("DELETE FROM search_index WHERE message_id = ?").run(messageId);
   }
+
+  private assignThreadForCreatedMessage(event: InternalMessageEvent): void {
+    const messageId = event.message?.messageId;
+    if (!messageId) {
+      return;
+    }
+
+    const message = this.getMessage(messageId);
+    if (!message || message.deletedAt || message.isPrivateExcluded) {
+      return;
+    }
+
+    const quotedThreadId = event.message?.quotedMessageId
+      ? this.getThreadAssignment(event.message.quotedMessageId)?.threadId
+      : undefined;
+
+    if (quotedThreadId) {
+      this.assignMessageToThread({
+        threadId: quotedThreadId,
+        message,
+        reasons: ["quoted_message"],
+        confidence: 0.95,
+        assignedAt: event.receivedAt
+      });
+      return;
+    }
+
+    const candidate = this.findBestThreadCandidate(message);
+    if (candidate) {
+      this.assignMessageToThread({
+        threadId: candidate.threadId,
+        message,
+        reasons: candidate.reasons,
+        confidence: candidate.confidence,
+        assignedAt: event.receivedAt
+      });
+      return;
+    }
+
+    const threadId = `thread-${message.messageId}`;
+    this.assignMessageToThread({
+      threadId,
+      message,
+      reasons: ["new_thread"],
+      confidence: 0.6,
+      assignedAt: event.receivedAt
+    });
+  }
+
+  private assignMessageToThread(input: {
+    threadId: string;
+    message: StoredMessage;
+    reasons: string[];
+    confidence: number;
+    assignedAt: string;
+  }): void {
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO threads (
+          thread_id,
+          title,
+          status,
+          created_at,
+          last_activity_at,
+          confidence,
+          rationale_json,
+          source_message_id,
+          active_message_count
+        ) VALUES (?, ?, 'active', ?, ?, ?, ?, ?, 0)`
+      )
+      .run(
+        input.threadId,
+        titleFromMessage(input.message),
+        input.message.occurredAt,
+        input.message.occurredAt,
+        input.confidence,
+        JSON.stringify(input.reasons),
+        input.message.messageId
+      );
+
+    this.db
+      .prepare(
+        `INSERT INTO thread_messages (
+          thread_id,
+          message_id,
+          assignment_reason_json,
+          confidence,
+          assigned_at,
+          is_active
+        ) VALUES (?, ?, ?, ?, ?, 1)
+        ON CONFLICT(thread_id, message_id) DO UPDATE SET
+          assignment_reason_json = excluded.assignment_reason_json,
+          confidence = excluded.confidence,
+          assigned_at = excluded.assigned_at,
+          is_active = 1`
+      )
+      .run(
+        input.threadId,
+        input.message.messageId,
+        JSON.stringify(input.reasons),
+        input.confidence,
+        input.assignedAt
+      );
+
+    this.recomputeThread(input.threadId);
+  }
+
+  private findBestThreadCandidate(message: StoredMessage):
+    | { threadId: string; reasons: string[]; confidence: number; distanceMinutes: number }
+    | undefined {
+    const rows = this.db
+      .prepare(
+        `SELECT
+          m.message_id,
+          m.chat_id,
+          m.chat_kind,
+          m.sender_id,
+          m.text,
+          m.occurred_at,
+          tm.thread_id
+        FROM messages m
+        JOIN thread_messages tm ON tm.message_id = m.message_id AND tm.is_active = 1
+        JOIN threads t ON t.thread_id = tm.thread_id AND t.status = 'active'
+        WHERE
+          m.message_id <> ?
+          AND m.chat_id = ?
+          AND m.deleted_at IS NULL
+          AND m.is_private_excluded = 0`
+      )
+      .all(message.messageId, message.chatId);
+
+    const candidates = rows
+      .map((row) => {
+        const distanceMinutes = Math.abs(
+          Date.parse(message.occurredAt) - Date.parse(String(row.occurred_at))
+        ) / 60000;
+        const overlap = keywordOverlap(message.text, optionalString(row.text));
+        const senderId = optionalString(row.sender_id);
+        const chatKind = String(row.chat_kind) as ChatKind;
+
+        if (chatKind === "direct" && senderId && senderId === message.senderId && distanceMinutes <= 45) {
+          return {
+            threadId: String(row.thread_id),
+            reasons: ["same_chat_temporal", "sender_continuity"],
+            confidence: 0.82,
+            distanceMinutes
+          };
+        }
+
+        if (distanceMinutes <= 90 && overlap >= 2) {
+          return {
+            threadId: String(row.thread_id),
+            reasons: ["same_chat_temporal", "keyword_overlap"],
+            confidence: 0.78,
+            distanceMinutes
+          };
+        }
+
+        return undefined;
+      })
+      .filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== undefined)
+      .sort((a, b) => b.confidence - a.confidence || a.distanceMinutes - b.distanceMinutes || a.threadId.localeCompare(b.threadId));
+
+    return candidates[0];
+  }
+
+  private recomputeThreadForMessage(messageId: string): void {
+    const assignment = this.getThreadAssignment(messageId);
+    if (assignment) {
+      this.recomputeThread(assignment.threadId);
+    }
+  }
+
+  private deactivateMessageThreadAssignment(messageId: string): void {
+    const assignment = this.getThreadAssignment(messageId);
+    if (!assignment) {
+      return;
+    }
+
+    this.db.prepare("UPDATE thread_messages SET is_active = 0 WHERE message_id = ?").run(messageId);
+    this.recomputeThread(assignment.threadId);
+  }
+
+  private recomputeThread(threadId: string): void {
+    const rows = this.db
+      .prepare(
+        `SELECT
+          m.message_id,
+          m.text,
+          m.occurred_at,
+          tm.assignment_reason_json,
+          tm.confidence
+        FROM thread_messages tm
+        JOIN messages m ON m.message_id = tm.message_id
+        WHERE
+          tm.thread_id = ?
+          AND tm.is_active = 1
+          AND m.deleted_at IS NULL
+          AND m.is_private_excluded = 0
+        ORDER BY m.occurred_at ASC, m.message_id ASC`
+      )
+      .all(threadId);
+
+    if (rows.length === 0) {
+      this.db
+        .prepare(
+          `UPDATE threads
+          SET status = 'resolved', active_message_count = 0
+          WHERE thread_id = ?`
+        )
+        .run(threadId);
+      return;
+    }
+
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const reasons = unique(
+      rows.flatMap((row) => parseStringArray(optionalString(row.assignment_reason_json)))
+    );
+    const confidence =
+      rows.reduce((total, row) => total + Number(row.confidence), 0) / Math.max(rows.length, 1);
+    const titleRow =
+      rows.find((row) => parseStringArray(optionalString(row.assignment_reason_json)).includes("new_thread")) ?? first;
+
+    this.db
+      .prepare(
+        `UPDATE threads
+        SET
+          title = ?,
+          status = 'active',
+          created_at = ?,
+          last_activity_at = ?,
+          confidence = ?,
+          rationale_json = ?,
+          source_message_id = ?,
+          active_message_count = ?
+        WHERE thread_id = ?`
+      )
+      .run(
+        titleFromText(optionalString(titleRow.text), String(titleRow.message_id)),
+        String(first.occurred_at),
+        String(last.occurred_at),
+        Number(confidence.toFixed(3)),
+        JSON.stringify(reasons),
+        String(titleRow.message_id),
+        rows.length,
+        threadId
+      );
+  }
 }
 
 function getCount(db: DatabaseSync, sql: string): number {
@@ -497,8 +910,46 @@ function rowToStoredMessage(row: Record<string, unknown>): StoredMessage {
   };
 }
 
+function rowToStoredThread(row: Record<string, unknown>): StoredThread {
+  return {
+    threadId: String(row.thread_id),
+    title: String(row.title),
+    status: row.status === "resolved" ? "resolved" : "active",
+    createdAt: String(row.created_at),
+    lastActivityAt: String(row.last_activity_at),
+    confidence: Number(row.confidence),
+    rationale: parseStringArray(optionalString(row.rationale_json)),
+    sourceMessageId: String(row.source_message_id),
+    activeMessageCount: Number(row.active_message_count)
+  };
+}
+
+function rowToThreadAssignment(row: Record<string, unknown>): ThreadAssignment {
+  return {
+    threadId: String(row.thread_id),
+    messageId: String(row.message_id),
+    assignmentReasons: parseStringArray(optionalString(row.assignment_reason_json)),
+    confidence: Number(row.confidence),
+    assignedAt: String(row.assigned_at),
+    isActive: Number(row.is_active) === 1
+  };
+}
+
 function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+function parseStringArray(value: string | undefined): string[] {
+  if (!value) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 function toFtsQuery(query: string): string {
@@ -511,3 +962,51 @@ function toFtsQuery(query: string): string {
   return terms.map((term) => `"${term}"`).join(" ");
 }
 
+function titleFromMessage(message: StoredMessage): string {
+  return titleFromText(message.text, message.messageId);
+}
+
+function titleFromText(text: string | undefined, fallback: string): string {
+  const compact = (text ?? fallback).replace(/\s+/g, " ").trim();
+  return compact.length <= 64 ? compact : `${compact.slice(0, 61)}...`;
+}
+
+function keywordOverlap(left: string | undefined, right: string | undefined): number {
+  const leftTokens = keywordSet(left);
+  const rightTokens = keywordSet(right);
+  let overlap = 0;
+
+  for (const token of leftTokens) {
+    if (rightTokens.has(token)) {
+      overlap += 1;
+    }
+  }
+
+  return overlap;
+}
+
+function keywordSet(text: string | undefined): Set<string> {
+  const stopWords = new Set([
+    "about",
+    "after",
+    "again",
+    "also",
+    "bring",
+    "from",
+    "have",
+    "next",
+    "someone",
+    "that",
+    "they",
+    "this",
+    "today",
+    "with",
+    "your"
+  ]);
+  const tokens = (text ?? "").toLowerCase().match(/[a-z0-9:]+/g) ?? [];
+  return new Set(tokens.filter((token) => token.length > 3 && !stopWords.has(token)));
+}
+
+function unique(values: string[]): string[] {
+  return Array.from(new Set(values)).sort();
+}

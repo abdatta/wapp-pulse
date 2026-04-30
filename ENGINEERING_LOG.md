@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure and Phase 01 storage/search foundation exist. Threading, scoring, AI-query, and dashboard are not started.
-- Current recommended next step: Phase 02.
+- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, and Phase 02 threading foundation exist. Scoring, AI-query, and dashboard are not started.
+- Current recommended next step: Phase 03.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -135,23 +135,43 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added Phase 02 threading fixture with direct-chat continuity, group quoted-message continuity, delayed delivery, edited text, deleted promotional message, unrelated promotional messages, duplicate event, malformed event, and private excluded chat.
+- Added thread tables to the local SQLite store: `threads` and `thread_messages`.
+- Added deterministic thread assignment after message projection.
+- Added reason codes and confidence for thread assignments.
+- Added heuristics for quoted messages, direct same-chat temporal/sender continuity, keyword overlap, and new-thread creation.
+- Added delete handling that deactivates thread assignments and resolves empty threads.
+- Added edit handling that recomputes thread title and state.
+- Added private-chat exclusion from thread assignment.
+- Added thread-aware search filtering.
+- Added Phase 02 eval suite and `npm run eval:phase02`.
+- Updated cumulative evals to include Phase 00, Phase 01, and Phase 02.
+- Added deterministic tests for thread grouping, quoted delayed messages, promotional over-merge prevention, private exclusion, and thread-aware search.
 
 ### Bugs or Failures Found
 
-- None yet.
+- Initial Phase 02 eval failed because thread titles were recomputed from the earliest active message by occurrence time. In delayed quoted-message scenarios, that made a reply become the title source instead of the root message.
+- Existing Phase 01 storage initialization test expected only pre-thread count fields and failed after thread counters were added.
+- Node continues to emit an experimental warning for built-in `node:sqlite`.
 
 ### Fixes Made
 
-- None yet.
+- Changed thread recomputation to prefer the active `new_thread` root message as title/source, while still using occurrence-time ordering for thread message lists.
+- Updated the Phase 01 storage count expectation to include `threads` and `activeThreads`.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 22 tests passed and 0 failed.
+- `npm run eval:phase00`: passed, 11 checks passed and 0 failed.
+- `npm run eval:phase01`: passed, 17 checks passed and 0 failed.
+- `npm run eval:phase02`: passed, 26 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 54 checks passed and 0 failed.
+- Manual leak scan of generated Phase 02 and cumulative reports found no occurrences of the synthetic private/secret strings.
 
 ### Decision
 
-- Pending earlier phases.
+- Phase 02 passes its quality threshold. Proceed to Phase 03.
 
 ## Phase 03: Importance, Urgency, and Attention Queue
 

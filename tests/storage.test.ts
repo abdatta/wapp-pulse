@@ -13,7 +13,9 @@ test("local store initializes empty SQLite tables", () => {
       events: 0,
       messages: 0,
       activeVisibleMessages: 0,
-      searchIndexedMessages: 0
+      searchIndexedMessages: 0,
+      threads: 0,
+      activeThreads: 0
     });
   } finally {
     store.close();
@@ -38,4 +40,3 @@ test("scenario replay ingests idempotently and projects message state", async ()
     store.close();
   }
 });
-

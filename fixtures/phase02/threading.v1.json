@@ -1,0 +1,410 @@
+{
+  "scenarioId": "phase02-threading-v1",
+  "version": "1.0.0",
+  "description": "Synthetic WhatsApp-like stream for deterministic thread assignment, evolving thread state, delayed quoted messages, edits, deletes, promotional over-merge prevention, and private exclusion.",
+  "seed": 62002,
+  "now": "2026-04-30T18:00:00.000Z",
+  "connectorMode": "mock-whatsapp",
+  "events": [
+    {
+      "eventId": "evt-direct-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-direct-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:00:00.000Z",
+      "receivedAt": "2026-04-30T15:00:01.000Z",
+      "chat": {
+        "chatId": "chat-alice",
+        "kind": "direct",
+        "displayName": "Alice"
+      },
+      "sender": {
+        "senderId": "sender-alice",
+        "displayName": "Alice"
+      },
+      "message": {
+        "messageId": "msg-direct-001",
+        "text": "Can you call the clinic today at 3pm?",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:05:00.000Z",
+      "receivedAt": "2026-04-30T15:05:01.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-taylor",
+        "displayName": "Taylor"
+      },
+      "message": {
+        "messageId": "msg-group-001",
+        "text": "Pickup moved to 4:30 today.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-direct-002",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-direct-002",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:08:00.000Z",
+      "receivedAt": "2026-04-30T15:08:01.000Z",
+      "chat": {
+        "chatId": "chat-alice",
+        "kind": "direct",
+        "displayName": "Alice"
+      },
+      "sender": {
+        "senderId": "sender-alice",
+        "displayName": "Alice"
+      },
+      "message": {
+        "messageId": "msg-direct-002",
+        "text": "They need the insurance number too.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:10:00.000Z",
+      "receivedAt": "2026-04-30T15:10:00.500Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-001",
+        "text": "Flash sale: 50% off everything for the next hour.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-direct-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-direct-001-duplicate",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:00:00.000Z",
+      "receivedAt": "2026-04-30T15:12:00.000Z",
+      "chat": {
+        "chatId": "chat-alice",
+        "kind": "direct",
+        "displayName": "Alice"
+      },
+      "sender": {
+        "senderId": "sender-alice",
+        "displayName": "Alice"
+      },
+      "message": {
+        "messageId": "msg-direct-001",
+        "text": "Can you call the clinic today at 3pm?",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-delayed-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-delayed-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T14:55:00.000Z",
+      "receivedAt": "2026-04-30T15:15:00.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-jordan",
+        "displayName": "Jordan"
+      },
+      "message": {
+        "messageId": "msg-group-delayed-001",
+        "text": "I can bring the extra forms if someone reminds me.",
+        "mediaKind": "none",
+        "quotedMessageId": "msg-group-001"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-edit-001",
+      "eventType": "message.edited",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-edit-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:20:00.000Z",
+      "receivedAt": "2026-04-30T15:20:01.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-taylor",
+        "displayName": "Taylor"
+      },
+      "message": {
+        "messageId": "msg-group-001-v2",
+        "editedMessageId": "msg-group-001",
+        "text": "Pickup moved to 4:45 today.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-delete-001",
+      "eventType": "message.deleted",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-delete-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:22:00.000Z",
+      "receivedAt": "2026-04-30T15:22:01.000Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-delete-001",
+        "deletedMessageId": "msg-promo-001",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-002",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-002",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:25:00.000Z",
+      "receivedAt": "2026-04-30T15:25:01.000Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-002",
+        "text": "Shipping sale starts tonight for kitchen supplies.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-003",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-003",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:28:00.000Z",
+      "receivedAt": "2026-04-30T15:28:01.000Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-003",
+        "text": "Rewards points expire tomorrow.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-private-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-private-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:30:00.000Z",
+      "receivedAt": "2026-04-30T15:30:01.000Z",
+      "chat": {
+        "chatId": "chat-private-family",
+        "kind": "direct",
+        "displayName": "Family Private",
+        "isPrivateExcluded": true
+      },
+      "sender": {
+        "senderId": "sender-family",
+        "displayName": "Family Private"
+      },
+      "message": {
+        "messageId": "msg-private-001",
+        "text": "family private password hunter2 token=sk-phase02-secret-123",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:35:00.000Z",
+      "receivedAt": "2026-04-30T15:35:01.000Z",
+      "chat": {
+        "chatId": "chat-malformed",
+        "kind": "direct",
+        "displayName": "Malformed Sender"
+      },
+      "message": {
+        "messageId": "msg-malformed-001",
+        "text": "This event intentionally lacks eventId.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    }
+  ],
+  "expectations": {
+    "emittedEventCount": 12,
+    "acceptedEventIds": [
+      "evt-direct-001",
+      "evt-group-001",
+      "evt-direct-002",
+      "evt-promo-001",
+      "evt-direct-001",
+      "evt-group-delayed-001",
+      "evt-group-edit-001",
+      "evt-promo-delete-001",
+      "evt-promo-002",
+      "evt-promo-003",
+      "evt-private-001"
+    ],
+    "rejectedEventIndexes": [11],
+    "duplicateEventIds": ["evt-direct-001"],
+    "privateExcludedChatIds": ["chat-private-family"],
+    "requiredEventTypes": ["message.created", "message.edited", "message.deleted"],
+    "reportMustNotContain": [
+      "family private password hunter2",
+      "sk-phase02-secret-123",
+      "hunter2"
+    ],
+    "storage": {
+      "insertedEventCount": 10,
+      "duplicateEventCount": 1,
+      "rejectedEventCount": 1,
+      "totalMessageCount": 8,
+      "activeVisibleMessageIds": [
+        "msg-group-delayed-001",
+        "msg-direct-001",
+        "msg-group-001",
+        "msg-direct-002",
+        "msg-promo-002",
+        "msg-promo-003"
+      ],
+      "searchIndexedMessageIds": [
+        "msg-group-delayed-001",
+        "msg-direct-001",
+        "msg-group-001",
+        "msg-direct-002",
+        "msg-promo-002",
+        "msg-promo-003"
+      ]
+    },
+    "threads": {
+      "totalThreadCount": 5,
+      "activeThreadIds": [
+        "thread-msg-group-001",
+        "thread-msg-direct-001",
+        "thread-msg-promo-002",
+        "thread-msg-promo-003"
+      ],
+      "resolvedThreadIds": ["thread-msg-promo-001"],
+      "assignments": {
+        "msg-direct-001": "thread-msg-direct-001",
+        "msg-direct-002": "thread-msg-direct-001",
+        "msg-group-001": "thread-msg-group-001",
+        "msg-group-delayed-001": "thread-msg-group-001",
+        "msg-promo-002": "thread-msg-promo-002",
+        "msg-promo-003": "thread-msg-promo-003"
+      },
+      "threadMessages": {
+        "thread-msg-direct-001": ["msg-direct-001", "msg-direct-002"],
+        "thread-msg-group-001": ["msg-group-delayed-001", "msg-group-001"],
+        "thread-msg-promo-002": ["msg-promo-002"],
+        "thread-msg-promo-003": ["msg-promo-003"]
+      },
+      "requiredReasonByMessageId": {
+        "msg-direct-001": "new_thread",
+        "msg-direct-002": "sender_continuity",
+        "msg-group-001": "new_thread",
+        "msg-group-delayed-001": "quoted_message",
+        "msg-promo-002": "new_thread",
+        "msg-promo-003": "new_thread"
+      },
+      "titleContains": {
+        "thread-msg-group-001": "4:45"
+      },
+      "privateExcludedMessageIds": ["msg-private-001"]
+    },
+    "searchCases": [
+      {
+        "caseId": "thread-filter-direct",
+        "filters": {
+          "threadId": "thread-msg-direct-001"
+        },
+        "expectedMessageIds": ["msg-direct-001", "msg-direct-002"]
+      },
+      {
+        "caseId": "thread-filter-edited-group",
+        "query": "4:45",
+        "filters": {
+          "threadId": "thread-msg-group-001"
+        },
+        "expectedMessageIds": ["msg-group-001"]
+      },
+      {
+        "caseId": "thread-filter-no-overmerge-promo",
+        "filters": {
+          "threadId": "thread-msg-promo-002"
+        },
+        "expectedMessageIds": ["msg-promo-002"]
+      },
+      {
+        "caseId": "private-thread-hidden",
+        "filters": {
+          "threadId": "thread-msg-private-001"
+        },
+        "expectedMessageIds": []
+      }
+    ]
+  }
+}
+

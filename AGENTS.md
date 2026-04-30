@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00 and Phase 01 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, and basic search.
+Phase 00, Phase 01, and Phase 02 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, and thread-aware search filters.
 
-Product features not yet implemented: threading, importance/urgency scoring, attention queue, AI-query, and dashboard.
+Product features not yet implemented: importance/urgency scoring, attention queue, AI-query, and dashboard.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 02: live thread classification and evolving thread state.
+The next recommended implementation step is Phase 03: importance, urgency, and attention queue.
 
 ## Product Direction
 
@@ -103,4 +103,4 @@ If a golden fixture or quality threshold changes, document why.
 
 ## What To Do Next
 
-Begin Phase 02 by adding thread fixtures and evals first, then implement deterministic thread assignment and evolving thread state. Keep Phase 00 and Phase 01 cumulative evals passing.
+Begin Phase 03 by adding scoring and attention fixtures/evals first, then implement deterministic importance, urgency, confidence, reason codes, and attention queue behavior. Keep Phase 00 through Phase 02 cumulative evals passing.
