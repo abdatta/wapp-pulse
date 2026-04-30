@@ -4,7 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-The project is in planning-only state. Production code has not been implemented yet. Start by reading:
+Phase 00 is complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, and deterministic tests. Product features such as storage, search, threading, scoring, AI-query, and dashboard have not been implemented yet.
+
+Start by reading:
 
 - `PRODUCT_SPEC.md`
 - `ARCHITECTURE.md`
@@ -13,7 +15,7 @@ The project is in planning-only state. Production code has not been implemented 
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 00: evaluation foundation and mock connector harness.
+The next recommended implementation step is Phase 01: foundation, schema, replay, storage, and basic search.
 
 ## Product Direction
 
@@ -99,4 +101,4 @@ If a golden fixture or quality threshold changes, document why.
 
 ## What To Do Next
 
-Begin Phase 00 by creating the test/eval foundation: package skeleton, internal event schema draft, fixture conventions, mock connector harness, replay utilities, and baseline eval reporting. Do not build product features beyond what Phase 00 requires.
+Begin Phase 01 by adding local storage, idempotent ingestion, message projection, replay-to-storage rebuild, and basic search. Update Phase 01 evals first, then implement. Keep the Phase 00 cumulative evals passing.

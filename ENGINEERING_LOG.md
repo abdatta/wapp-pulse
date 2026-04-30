@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Not started.
-- Current recommended next step: Phase 00.
+- Production code: Phase 00 eval infrastructure exists; product features are not started.
+- Current recommended next step: Phase 01.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -31,23 +31,41 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added TypeScript project skeleton with `npm run typecheck`, `npm test`, `npm run eval:phase00`, and `npm run eval:cumulative`.
+- Added internal message event schema and runtime validation.
+- Added mock WhatsApp/whatsmeow-style connector harness with deterministic replay, seeded shuffle, subscription delivery, and reconnection replay simulation.
+- Added synthetic Phase 00 adversarial fixture covering direct chats, group chats, sender metadata, timestamps, duplicates, malformed events, noisy promotional chats, delayed delivery, edited messages, deleted messages, and private-chat exclusion.
+- Added replay utilities that separate accepted, rejected, and duplicate events.
+- Added redaction utilities for configured secrets, secret-like tokens, phone-like values, and private-chat report samples.
+- Added eval report writer and Phase 00/cumulative eval runners.
+- Added deterministic tests for schema validation, mock connector behavior, replay behavior, redaction, and eval reporting.
+- Added eval and AI-eval convention docs under `evals/`.
 
 ### Bugs or Failures Found
 
-- None yet.
+- Typecheck initially failed because the deterministic replay assertion passed a `Promise<boolean>` instead of awaiting it.
+- The initial `npm test` script used `node --test dist/tests`, which Node on this Windows environment treated as a file path rather than discovering test files.
+- The initial report object returned by the eval suite still contained unsanitized private fixture text, even though file writing sanitized reports.
+- The first phone-number redaction regex was too broad and redacted ISO timestamps in eval reports.
 
 ### Fixes Made
 
-- None yet.
+- Awaited the deterministic replay check before recording the eval assertion.
+- Updated the test script to run `node --test "dist/tests/**/*.test.js"`.
+- Changed the Phase 00 eval suite to return a sanitized report object, not only write sanitized report files.
+- Tightened the phone-number redaction pattern so ISO timestamps remain readable.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 11 tests passed and 0 failed.
+- `npm run eval:phase00`: passed, 11 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 11 checks passed and 0 failed.
+- Manual leak scan of generated Phase 00 and cumulative reports found no occurrences of the synthetic private/secret strings.
 
 ### Decision
 
-- Do not proceed to Phase 01 until Phase 00 implementation and evals pass.
+- Phase 00 passes its quality threshold. Proceed to Phase 01.
 
 ## Phase 01: Foundation, Schema, Replay, Storage, and Basic Search
 

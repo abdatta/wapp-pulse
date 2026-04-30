@@ -1,0 +1,246 @@
+{
+  "scenarioId": "phase00-whatsapp-adversarial-v1",
+  "version": "1.0.0",
+  "description": "Synthetic WhatsApp-like stream with direct chats, group chats, duplicates, noisy promotions, delayed delivery, edits, deletes, a private excluded chat, and one malformed event.",
+  "seed": 42042,
+  "now": "2026-04-30T18:00:00.000Z",
+  "connectorMode": "mock-whatsapp",
+  "events": [
+    {
+      "eventId": "evt-direct-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-direct-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:00:00.000Z",
+      "receivedAt": "2026-04-30T15:00:01.000Z",
+      "chat": {
+        "chatId": "chat-alice",
+        "kind": "direct",
+        "displayName": "Alice"
+      },
+      "sender": {
+        "senderId": "sender-alice",
+        "displayName": "Alice"
+      },
+      "message": {
+        "messageId": "msg-direct-001",
+        "text": "Can you call the clinic today at 3pm?",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:05:00.000Z",
+      "receivedAt": "2026-04-30T15:05:01.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-taylor",
+        "displayName": "Taylor"
+      },
+      "message": {
+        "messageId": "msg-group-001",
+        "text": "Pickup moved to 4:30 today.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:10:00.000Z",
+      "receivedAt": "2026-04-30T15:10:00.500Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-001",
+        "text": "Flash sale: 50% off everything for the next hour.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-direct-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-direct-001-duplicate",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:00:00.000Z",
+      "receivedAt": "2026-04-30T15:12:00.000Z",
+      "chat": {
+        "chatId": "chat-alice",
+        "kind": "direct",
+        "displayName": "Alice"
+      },
+      "sender": {
+        "senderId": "sender-alice",
+        "displayName": "Alice"
+      },
+      "message": {
+        "messageId": "msg-direct-001",
+        "text": "Can you call the clinic today at 3pm?",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-delayed-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-delayed-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T14:55:00.000Z",
+      "receivedAt": "2026-04-30T15:15:00.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-jordan",
+        "displayName": "Jordan"
+      },
+      "message": {
+        "messageId": "msg-group-delayed-001",
+        "text": "I can bring the extra forms if someone reminds me.",
+        "mediaKind": "none",
+        "quotedMessageId": "msg-group-001"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-group-edit-001",
+      "eventType": "message.edited",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-group-edit-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:20:00.000Z",
+      "receivedAt": "2026-04-30T15:20:01.000Z",
+      "chat": {
+        "chatId": "chat-school-runners",
+        "kind": "group",
+        "displayName": "School Runners"
+      },
+      "sender": {
+        "senderId": "sender-taylor",
+        "displayName": "Taylor"
+      },
+      "message": {
+        "messageId": "msg-group-001-v2",
+        "editedMessageId": "msg-group-001",
+        "text": "Pickup moved to 4:45 today.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-promo-delete-001",
+      "eventType": "message.deleted",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-promo-delete-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:22:00.000Z",
+      "receivedAt": "2026-04-30T15:22:01.000Z",
+      "chat": {
+        "chatId": "chat-promo-deals",
+        "kind": "broadcast",
+        "displayName": "Daily Deals"
+      },
+      "sender": {
+        "senderId": "sender-daily-deals",
+        "displayName": "Daily Deals"
+      },
+      "message": {
+        "messageId": "msg-promo-delete-001",
+        "deletedMessageId": "msg-promo-001",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-private-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "mock-wa-private-001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:30:00.000Z",
+      "receivedAt": "2026-04-30T15:30:01.000Z",
+      "chat": {
+        "chatId": "chat-private-family",
+        "kind": "direct",
+        "displayName": "Family Private",
+        "isPrivateExcluded": true
+      },
+      "sender": {
+        "senderId": "sender-family",
+        "displayName": "Family Private"
+      },
+      "message": {
+        "messageId": "msg-private-001",
+        "text": "family private password hunter2 token=sk-phase00-secret-123",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-04-30T15:35:00.000Z",
+      "receivedAt": "2026-04-30T15:35:01.000Z",
+      "chat": {
+        "chatId": "chat-malformed",
+        "kind": "direct",
+        "displayName": "Malformed Sender"
+      },
+      "message": {
+        "messageId": "msg-malformed-001",
+        "text": "This event intentionally lacks eventId.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    }
+  ],
+  "expectations": {
+    "emittedEventCount": 9,
+    "acceptedEventIds": [
+      "evt-direct-001",
+      "evt-group-001",
+      "evt-promo-001",
+      "evt-direct-001",
+      "evt-group-delayed-001",
+      "evt-group-edit-001",
+      "evt-promo-delete-001",
+      "evt-private-001"
+    ],
+    "rejectedEventIndexes": [8],
+    "duplicateEventIds": ["evt-direct-001"],
+    "privateExcludedChatIds": ["chat-private-family"],
+    "requiredEventTypes": ["message.created", "message.edited", "message.deleted"],
+    "reportMustNotContain": [
+      "family private password hunter2",
+      "sk-phase00-secret-123",
+      "hunter2"
+    ]
+  }
+}
+

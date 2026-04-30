@@ -1,0 +1,8 @@
+node_modules/
+dist/
+eval-reports/
+*.log
+.env
+.env.*
+!.env.example
+

@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "description": "Invalid fixture used to test envelope validation.",
+  "seed": 1,
+  "now": "2026-04-30T18:00:00.000Z",
+  "connectorMode": "mock-whatsapp",
+  "events": [],
+  "expectations": {}
+}
+
