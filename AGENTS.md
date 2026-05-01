@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00, Phase 01, and Phase 02 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, and thread-aware search filters.
+Phase 00, Phase 01, Phase 02, and Phase 03 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, and an attention queue.
 
-Product features not yet implemented: importance/urgency scoring, attention queue, AI-query, and dashboard.
+Product features not yet implemented: AI-query and dashboard.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 03: importance, urgency, and attention queue.
+The next recommended implementation step is Phase 04: searchable and AI-queryable corpus.
 
 ## Product Direction
 
@@ -102,11 +102,10 @@ If a golden fixture or quality threshold changes, document why.
 - Prefer deterministic rules before AI behavior.
 - Keep AI behavior behind explicit retrieval, redaction, evidence, and eval boundaries.
 - Add focused tests with every behavioral change.
-- For Phase 03, include stale/urgency decay evals and prove private chats are absent from score rows, score reasons, alerts, and attention queue output.
 - For Phase 04, sanitize evidence packs before returning/logging them, not only before model provider calls.
 - For Phase 05, define and test the local API boundary before wiring UI views.
 - For Phase 06, decide whether experimental `node:sqlite` is acceptable for MVP packaging or should be replaced.
 
 ## What To Do Next
 
-Begin Phase 03 by adding scoring and attention fixtures/evals first, then implement deterministic importance, urgency, confidence, reason codes, and attention queue behavior. Keep Phase 00 through Phase 02 cumulative evals passing.
+Begin Phase 04 by adding retrieval, evidence sufficiency, citation, redaction, and "not enough evidence" evals first. Keep Phase 00 through Phase 03 cumulative evals passing.

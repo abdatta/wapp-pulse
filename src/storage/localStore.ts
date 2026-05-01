@@ -55,6 +55,25 @@ export type ThreadAssignment = {
   isActive: boolean;
 };
 
+export type ScoreTargetType = "message" | "thread";
+
+export type StoredScore = {
+  targetType: ScoreTargetType;
+  targetId: string;
+  importance: number;
+  urgency: number;
+  attention: number;
+  confidence: number;
+  reasons: string[];
+  scoredAt: string;
+};
+
+export type AttentionQueueOptions = {
+  threshold?: number;
+  targetType?: ScoreTargetType;
+  limit?: number;
+};
+
 export type StoreCounts = {
   events: number;
   messages: number;
@@ -145,6 +164,18 @@ export class LocalMessageStore {
         assigned_at TEXT NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1,
         PRIMARY KEY (thread_id, message_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS scores (
+        target_type TEXT NOT NULL,
+        target_id TEXT NOT NULL,
+        importance REAL NOT NULL,
+        urgency REAL NOT NULL,
+        attention REAL NOT NULL,
+        confidence REAL NOT NULL,
+        reason_json TEXT NOT NULL,
+        scored_at TEXT NOT NULL,
+        PRIMARY KEY (target_type, target_id)
       );
 
       CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
@@ -340,6 +371,104 @@ export class LocalMessageStore {
       )
       .all(threadId)
       .map((row) => String(row.message_id));
+  }
+
+  public replaceScores(scores: StoredScore[]): void {
+    this.db.exec("DELETE FROM scores");
+
+    const statement = this.db.prepare(
+      `INSERT INTO scores (
+        target_type,
+        target_id,
+        importance,
+        urgency,
+        attention,
+        confidence,
+        reason_json,
+        scored_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    for (const score of scores) {
+      statement.run(
+        score.targetType,
+        score.targetId,
+        score.importance,
+        score.urgency,
+        score.attention,
+        score.confidence,
+        JSON.stringify(score.reasons),
+        score.scoredAt
+      );
+    }
+  }
+
+  public listScores(targetType?: ScoreTargetType): StoredScore[] {
+    const where = targetType ? "WHERE target_type = ?" : "";
+    const params = targetType ? [targetType] : [];
+
+    return this.db
+      .prepare(
+        `SELECT
+          target_type,
+          target_id,
+          importance,
+          urgency,
+          attention,
+          confidence,
+          reason_json,
+          scored_at
+        FROM scores
+        ${where}
+        ORDER BY target_type ASC, target_id ASC`
+      )
+      .all(...params)
+      .map(rowToStoredScore);
+  }
+
+  public getScore(targetType: ScoreTargetType, targetId: string): StoredScore | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT
+          target_type,
+          target_id,
+          importance,
+          urgency,
+          attention,
+          confidence,
+          reason_json,
+          scored_at
+        FROM scores
+        WHERE target_type = ? AND target_id = ?`
+      )
+      .get(targetType, targetId);
+
+    return row ? rowToStoredScore(row) : undefined;
+  }
+
+  public getAttentionQueue(options: AttentionQueueOptions = {}): StoredScore[] {
+    const threshold = options.threshold ?? 0.5;
+    const targetType = options.targetType ?? "thread";
+    const limit = options.limit ?? 20;
+
+    return this.db
+      .prepare(
+        `SELECT
+          target_type,
+          target_id,
+          importance,
+          urgency,
+          attention,
+          confidence,
+          reason_json,
+          scored_at
+        FROM scores
+        WHERE target_type = ? AND attention >= ?
+        ORDER BY attention DESC, urgency DESC, importance DESC, target_id ASC
+        LIMIT ?`
+      )
+      .all(targetType, threshold, limit)
+      .map(rowToStoredScore);
   }
 
   public searchMessages(filters: SearchFilters = {}): StoredMessage[] {
@@ -932,6 +1061,19 @@ function rowToThreadAssignment(row: Record<string, unknown>): ThreadAssignment {
     confidence: Number(row.confidence),
     assignedAt: String(row.assigned_at),
     isActive: Number(row.is_active) === 1
+  };
+}
+
+function rowToStoredScore(row: Record<string, unknown>): StoredScore {
+  return {
+    targetType: row.target_type === "thread" ? "thread" : "message",
+    targetId: String(row.target_id),
+    importance: Number(row.importance),
+    urgency: Number(row.urgency),
+    attention: Number(row.attention),
+    confidence: Number(row.confidence),
+    reasons: parseStringArray(optionalString(row.reason_json)),
+    scoredAt: String(row.scored_at)
   };
 }
 

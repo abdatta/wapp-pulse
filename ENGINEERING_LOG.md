@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, and Phase 02 threading foundation exist. Scoring, AI-query, and dashboard are not started.
-- Current recommended next step: Phase 03.
+- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, and Phase 03 scoring/attention foundation exist. AI-query and dashboard are not started.
+- Current recommended next step: Phase 04.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -195,23 +195,41 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added Phase 03 scoring/attention fixture with fresh urgent items, stale urgent item, group logistics, promotional noise, deleted promotional message, duplicate event, malformed event, and private excluded chat.
+- Added pure deterministic scoring helpers in `src/scoring/scoring.ts`.
+- Added message and thread score rows to local SQLite storage.
+- Added attention queue query support, returning thread scores by default.
+- Added deterministic importance, urgency, attention, confidence, and reason codes.
+- Added frozen-clock stale urgency decay.
+- Added promotional noise suppression.
+- Added private/deleted target exclusion from score rows and attention queue output.
+- Added Phase 03 eval suite and `npm run eval:phase03`.
+- Updated cumulative evals to include Phase 00, Phase 01, Phase 02, and Phase 03.
+- Added deterministic tests for pure scoring, stale decay, attention ordering, private exclusion, deleted exclusion, and Phase 03 eval reporting.
 
 ### Bugs or Failures Found
 
-- None yet.
+- Initial TypeScript run failed because tests accessed Phase 03-specific fixture expectations through the base `ScenarioExpectations` type.
+- Node continues to emit an experimental warning for built-in `node:sqlite`.
 
 ### Fixes Made
 
-- None yet.
+- Added a narrow test-local expectation type for Phase 03 scoring fixture metadata.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 27 tests passed and 0 failed.
+- `npm run eval:phase00`: passed, 11 checks passed and 0 failed.
+- `npm run eval:phase01`: passed, 17 checks passed and 0 failed.
+- `npm run eval:phase02`: passed, 26 checks passed and 0 failed.
+- `npm run eval:phase03`: passed, 28 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 82 checks passed and 0 failed.
+- Manual leak scan of generated Phase 03 and cumulative reports found no occurrences of the synthetic private/secret strings.
 
 ### Decision
 
-- Pending earlier phases.
+- Phase 03 passes its quality threshold. Proceed to Phase 04.
 
 ## Phase 04: Searchable and AI-Queryable Corpus
 

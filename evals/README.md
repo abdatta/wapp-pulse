@@ -7,6 +7,7 @@ Required commands:
 - `npm run eval:phase00`
 - `npm run eval:phase01`
 - `npm run eval:phase02`
+- `npm run eval:phase03`
 - `npm run eval:cumulative`
 
 Reports are written to `eval-reports/`, which is ignored by Git because reports are generated artifacts. Each report must include the phase, suite, scenario ids, pass/fail counts, metrics, privacy leak counts, a repro command, and redacted failure samples.
@@ -25,7 +26,7 @@ Golden scenarios live under `fixtures/`. Valid scenarios may intentionally conta
 
 ## Cumulative Eval Rule
 
-Phase 02 cumulative evals include Phase 00, Phase 01, and Phase 02 checks. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
+Phase 03 cumulative evals include Phase 00, Phase 01, Phase 02, and Phase 03 checks. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
 
 ## Phase 01 Storage/Search Rules
 
@@ -47,3 +48,13 @@ Phase 02 cumulative evals include Phase 00, Phase 01, and Phase 02 checks. Later
 - Group and broadcast chats require stronger evidence such as quoted-message links or keyword overlap.
 - Thread assignments must include deterministic reason codes and confidence.
 - Thread-aware search must still apply active, non-private, non-deleted message boundaries.
+
+## Phase 03 Scoring Rules
+
+- Scoring is deterministic and implemented with pure helpers before persistence.
+- Score rows are created only for active, visible messages and active, visible threads.
+- Private excluded and deleted targets must not receive score rows.
+- Attention queue queries currently return thread scores by default.
+- Score reasons are reason codes only; they must not contain raw private message content.
+- Frozen-clock stale/urgency decay is part of the golden behavior.
+- Promotional/broadcast noise should remain below attention thresholds unless a future fixture explicitly says otherwise.
