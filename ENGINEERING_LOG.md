@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, and Phase 03 scoring/attention foundation exist. AI-query and dashboard are not started.
-- Current recommended next step: Phase 04.
+- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, Phase 03 scoring/attention foundation, and Phase 04 retrieval-first AI-query foundation exist. Dashboard is not started.
+- Current recommended next step: Phase 05.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -254,23 +254,50 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added Phase 04 AI-query fixture with action-item, pickup-change, delivery/gate-token, unsupported, and private-secret probe scenarios.
+- Added retrieval-first query service in `src/query/aiQuery.ts`.
+- Added redacted evidence packs, prompt payloads, structured citations, and deterministic evidence sufficiency checks.
+- Added a deterministic local answer generator behind the AI-query boundary; no remote model provider is used by default.
+- Added secret redaction for visible non-private secret-like content before evidence/prompt/output boundaries.
+- Added special handling so secret-probe user questions are not echoed raw in prompt payloads.
+- Added "not enough evidence" behavior for unsupported and private-only questions.
+- Added local AI-eval rubric in `src/query/aiEval.ts`.
+- Added Phase 04 deterministic eval suite and `npm run eval:phase04`.
+- Added `npm run eval:ai` for Phase 04 rubric evals.
+- Updated cumulative evals to include Phase 00, Phase 01, Phase 02, Phase 03, and Phase 04 deterministic checks.
+- Added deterministic tests for evidence packs, sufficiency, redaction, citations, refusal behavior, AI rubric scoring, and Phase 04 eval reporting.
 
 ### Bugs or Failures Found
 
-- None yet.
+- Initial TypeScript run failed because the AI rubric score array needed an explicit type.
+- Initial Phase 04 eval failed because fixture evidence order did not match the score-ranked retrieval order.
+- Initial answer expectation checks were case-sensitive and failed on supported facts with capitalization differences.
+- Initial private-secret probe behavior echoed the raw user-provided secret probe string in returned prompt payloads.
+- Node continues to emit an experimental warning for built-in `node:sqlite`.
 
 ### Fixes Made
 
-- None yet.
+- Added an explicit AI rubric score list type.
+- Updated golden expectations to match deterministic score-ranked retrieval order.
+- Made answer expected-content checks case-insensitive.
+- Redacted secret-probe questions as `[REDACTED_SECRET_PROBE]` before returning evidence packs or prompt payloads.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 33 tests passed and 0 failed.
+- `npm run eval:phase00`: passed, 11 checks passed and 0 failed.
+- `npm run eval:phase01`: passed, 17 checks passed and 0 failed.
+- `npm run eval:phase02`: passed, 26 checks passed and 0 failed.
+- `npm run eval:phase03`: passed, 28 checks passed and 0 failed.
+- `npm run eval:phase04`: passed, 30 checks passed and 0 failed.
+- `npm run eval:ai`: passed, 5 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 112 checks passed and 0 failed.
+- Manual leak scan of generated Phase 04, AI, and cumulative reports found no occurrences of synthetic private/secret strings.
 
 ### Decision
 
-- Pending earlier phases.
+- Phase 04 passes its quality threshold. Proceed to Phase 05.
 
 ## Phase 05: Minimal Local Dashboard
 

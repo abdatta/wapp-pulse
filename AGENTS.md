@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00, Phase 01, Phase 02, and Phase 03 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, and an attention queue.
+Phase 00, Phase 01, Phase 02, Phase 03, and Phase 04 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, and local AI-eval rubric checks.
 
-Product features not yet implemented: AI-query and dashboard.
+Product features not yet implemented: dashboard.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 04: searchable and AI-queryable corpus.
+The next recommended implementation step is Phase 05: minimal local dashboard.
 
 ## Product Direction
 
@@ -102,10 +102,9 @@ If a golden fixture or quality threshold changes, document why.
 - Prefer deterministic rules before AI behavior.
 - Keep AI behavior behind explicit retrieval, redaction, evidence, and eval boundaries.
 - Add focused tests with every behavioral change.
-- For Phase 04, sanitize evidence packs before returning/logging them, not only before model provider calls.
 - For Phase 05, define and test the local API boundary before wiring UI views.
 - For Phase 06, decide whether experimental `node:sqlite` is acceptable for MVP packaging or should be replaced.
 
 ## What To Do Next
 
-Begin Phase 04 by adding retrieval, evidence sufficiency, citation, redaction, and "not enough evidence" evals first. Keep Phase 00 through Phase 03 cumulative evals passing.
+Begin Phase 05 by defining and testing the local privacy-filtered API boundary first, then wire the minimal dashboard views. Keep Phase 00 through Phase 04 cumulative evals passing.

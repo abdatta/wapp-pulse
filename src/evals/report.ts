@@ -24,7 +24,7 @@ export type EvalReport = {
     skipped: number;
   };
   metrics: Record<string, number>;
-  aiEval: null;
+  aiEval: null | Record<string, unknown>;
   privacy: {
     privateLeakCount: number;
     secretLeakCount: number;
@@ -39,4 +39,3 @@ export async function writeEvalReport(path: string, report: EvalReport, options:
   const safeReport = sanitizeForReport(report, options);
   await writeFile(path, `${JSON.stringify(safeReport, null, 2)}\n`, "utf8");
 }
-

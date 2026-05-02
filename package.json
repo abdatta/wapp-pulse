@@ -12,6 +12,8 @@
     "eval:phase01": "npm run build && node dist/src/evals/runPhase01.js",
     "eval:phase02": "npm run build && node dist/src/evals/runPhase02.js",
     "eval:phase03": "npm run build && node dist/src/evals/runPhase03.js",
+    "eval:phase04": "npm run build && node dist/src/evals/runPhase04.js",
+    "eval:ai": "npm run build && node dist/src/evals/runAiEval.js",
     "eval:cumulative": "npm run build && node dist/src/evals/runCumulative.js"
   },
   "devDependencies": {

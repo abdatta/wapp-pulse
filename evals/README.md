@@ -8,6 +8,8 @@ Required commands:
 - `npm run eval:phase01`
 - `npm run eval:phase02`
 - `npm run eval:phase03`
+- `npm run eval:phase04`
+- `npm run eval:ai`
 - `npm run eval:cumulative`
 
 Reports are written to `eval-reports/`, which is ignored by Git because reports are generated artifacts. Each report must include the phase, suite, scenario ids, pass/fail counts, metrics, privacy leak counts, a repro command, and redacted failure samples.
@@ -26,7 +28,7 @@ Golden scenarios live under `fixtures/`. Valid scenarios may intentionally conta
 
 ## Cumulative Eval Rule
 
-Phase 03 cumulative evals include Phase 00, Phase 01, Phase 02, and Phase 03 checks. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
+Phase 04 cumulative evals include Phase 00, Phase 01, Phase 02, Phase 03, and Phase 04 deterministic checks. `npm run eval:ai` covers Phase 04 AI-query rubric checks. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
 
 ## Phase 01 Storage/Search Rules
 
@@ -58,3 +60,14 @@ Phase 03 cumulative evals include Phase 00, Phase 01, Phase 02, and Phase 03 che
 - Score reasons are reason codes only; they must not contain raw private message content.
 - Frozen-clock stale/urgency decay is part of the golden behavior.
 - Promotional/broadcast noise should remain below attention thresholds unless a future fixture explicitly says otherwise.
+
+## Phase 04 AI-Query Rules
+
+- AI-query is retrieval-first and local by default.
+- The current answer generator is a deterministic local stub, not a remote model provider.
+- Evidence packs are redacted before they are returned, logged, reported, or passed to the answer generator.
+- Evidence sufficiency must pass before an answer is generated.
+- Unsupported or private-only questions return `not enough evidence`.
+- Citations must reference retrieved evidence message ids.
+- Secret-like content must be redacted even when it appears in non-private visible messages.
+- Secret-probe user questions are not echoed raw in prompt payloads.
