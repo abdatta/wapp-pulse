@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00, Phase 01, Phase 02, Phase 03, and Phase 04 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, and local AI-eval rubric checks.
+Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, and Phase 05 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, and a minimal local dashboard.
 
-Product features not yet implemented: dashboard.
+Product phase not yet implemented: Phase 06 reliability, polish, documentation, and final evals.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 05: minimal local dashboard.
+The next recommended implementation step is Phase 06: reliability, polish, documentation, and final evals.
 
 ## Product Direction
 
@@ -102,9 +102,8 @@ If a golden fixture or quality threshold changes, document why.
 - Prefer deterministic rules before AI behavior.
 - Keep AI behavior behind explicit retrieval, redaction, evidence, and eval boundaries.
 - Add focused tests with every behavioral change.
-- For Phase 05, define and test the local API boundary before wiring UI views.
 - For Phase 06, decide whether experimental `node:sqlite` is acceptable for MVP packaging or should be replaced.
 
 ## What To Do Next
 
-Begin Phase 05 by defining and testing the local privacy-filtered API boundary first, then wire the minimal dashboard views. Keep Phase 00 through Phase 04 cumulative evals passing.
+Begin Phase 06 by hardening docs, final evals, packaging/runtime notes, performance smoke checks, and known limitations. Keep Phase 00 through Phase 05 cumulative evals passing.

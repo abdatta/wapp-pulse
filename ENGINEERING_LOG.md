@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, Phase 03 scoring/attention foundation, and Phase 04 retrieval-first AI-query foundation exist. Dashboard is not started.
-- Current recommended next step: Phase 05.
+- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, Phase 03 scoring/attention foundation, Phase 04 retrieval-first AI-query foundation, and Phase 05 local dashboard/API foundation exist.
+- Current recommended next step: Phase 06.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -318,23 +318,41 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added privacy-filtered dashboard data adapter.
+- Added local HTTP server with static dashboard assets and JSON API endpoints.
+- Added seeded synthetic replay startup path for the dashboard.
+- Added `/api/status`, `/api/messages`, `/api/threads`, `/api/threads/:id`, `/api/attention`, and `/api/query`.
+- Added static dashboard shell with message list, search, threads, attention queue, and AI-query form.
+- Added responsive CSS checks through E2E tests.
+- Added `npm start` for local dashboard startup.
+- Added `npm run test:e2e`.
+- Added Phase 05 eval suite and `npm run eval:phase05`.
+- Updated cumulative evals to include Phase 00 through Phase 05 deterministic checks.
+- Added API integration tests and dashboard E2E tests.
+- Added `README.md` with local dashboard run instructions and privacy boundary notes.
 
 ### Bugs or Failures Found
 
-- None yet.
+- While implementing the dashboard API, visible non-private messages containing secret-like strings could have leaked through `/api/messages`.
+- Node continues to emit an experimental warning for built-in `node:sqlite`.
 
 ### Fixes Made
 
-- None yet.
+- Redacted message text and thread titles at the dashboard API boundary, in addition to the existing AI-query redaction boundary.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 37 tests passed and 0 failed.
+- `npm run test:e2e`: passed, 1 test passed and 0 failed.
+- `npm run eval:phase05`: passed, 10 checks passed and 0 failed.
+- `npm run eval:ai`: passed, 5 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 122 checks passed and 0 failed.
+- Manual leak scan of generated Phase 05 and cumulative reports found no occurrences of synthetic private/secret strings.
 
 ### Decision
 
-- Pending earlier phases.
+- Phase 05 passes its quality threshold. Proceed to Phase 06.
 
 ## Phase 06: Reliability, Polish, Documentation, and Final Evals
 

@@ -9,7 +9,9 @@ Required commands:
 - `npm run eval:phase02`
 - `npm run eval:phase03`
 - `npm run eval:phase04`
+- `npm run eval:phase05`
 - `npm run eval:ai`
+- `npm run test:e2e`
 - `npm run eval:cumulative`
 
 Reports are written to `eval-reports/`, which is ignored by Git because reports are generated artifacts. Each report must include the phase, suite, scenario ids, pass/fail counts, metrics, privacy leak counts, a repro command, and redacted failure samples.
@@ -28,7 +30,7 @@ Golden scenarios live under `fixtures/`. Valid scenarios may intentionally conta
 
 ## Cumulative Eval Rule
 
-Phase 04 cumulative evals include Phase 00, Phase 01, Phase 02, Phase 03, and Phase 04 deterministic checks. `npm run eval:ai` covers Phase 04 AI-query rubric checks. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
+Phase 05 cumulative evals include Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, and Phase 05 deterministic checks. `npm run eval:ai` covers Phase 04 AI-query rubric checks, and `npm run test:e2e` covers the dashboard shell/API workflow. Later phases must keep prior checks and add new cumulative checks rather than replacing them.
 
 ## Phase 01 Storage/Search Rules
 
@@ -71,3 +73,11 @@ Phase 04 cumulative evals include Phase 00, Phase 01, Phase 02, Phase 03, and Ph
 - Citations must reference retrieved evidence message ids.
 - Secret-like content must be redacted even when it appears in non-private visible messages.
 - Secret-probe user questions are not echoed raw in prompt payloads.
+
+## Phase 05 Dashboard/API Rules
+
+- The dashboard consumes only the local privacy-filtered API.
+- API responses must not expose raw event payloads, private excluded chats, or unredacted secret-like strings.
+- Static dashboard assets must not contain synthetic private or secret fixture strings.
+- E2E checks start the local server against seeded synthetic replay data.
+- Dashboard run instructions live in `README.md`.
