@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, and Phase 05 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, and a minimal local dashboard.
+Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, Phase 05, and Phase 06 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, a minimal local dashboard, Phase 06 final evals, large-corpus smoke checks, API hardening, and runtime/limitation documentation.
 
-Product phase not yet implemented: Phase 06 reliability, polish, documentation, and final evals.
+Product phase status: MVP phase plan is complete through Phase 06.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 06: reliability, polish, documentation, and final evals.
+The next recommended implementation step is future scope selection: either start a real connector adapter design behind the existing internal schema, or harden packaging/storage for a local desktop release.
 
 ## Product Direction
 
@@ -67,6 +67,8 @@ Do not skip cumulative evals. Do not proceed to the next phase if the current ph
 
 Use `PLAN.md` for phase summaries and `PHASES/` for detailed phase instructions.
 
+Runtime note: the MVP intentionally keeps `node:sqlite` for local storage. Node.js 22 or newer is required, and Node may print an experimental warning for `node:sqlite`. This is accepted for the MVP prototype but should be revisited before packaged desktop distribution.
+
 ## Quality Gates
 
 Global gates:
@@ -106,4 +108,15 @@ If a golden fixture or quality threshold changes, document why.
 
 ## What To Do Next
 
-Begin Phase 06 by hardening docs, final evals, packaging/runtime notes, performance smoke checks, and known limitations. Keep Phase 00 through Phase 05 cumulative evals passing.
+For any new work, keep the full gate passing:
+
+```bash
+npm run typecheck
+npm test
+npm run test:e2e
+npm run eval:final
+npm run eval:ai
+npm run eval:cumulative
+```
+
+Do not add real WhatsApp connectivity, connector credentials, outbound actions, remote AI providers, or new storage dependencies without updating architecture docs and adding deterministic eval coverage first.

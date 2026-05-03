@@ -16,6 +16,8 @@
     "eval:phase03": "npm run build && node dist/src/evals/runPhase03.js",
     "eval:phase04": "npm run build && node dist/src/evals/runPhase04.js",
     "eval:phase05": "npm run build && node dist/src/evals/runPhase05.js",
+    "eval:phase06": "npm run build && node dist/src/evals/runFinal.js",
+    "eval:final": "npm run build && node dist/src/evals/runFinal.js",
     "eval:ai": "npm run build && node dist/src/evals/runAiEval.js",
     "eval:cumulative": "npm run build && node dist/src/evals/runCumulative.js"
   },

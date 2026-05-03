@@ -6,8 +6,8 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 - Date: 2026-04-30
 - Summary: Planning artifacts created for the local-first WhatsApp intelligence app.
-- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, Phase 03 scoring/attention foundation, Phase 04 retrieval-first AI-query foundation, and Phase 05 local dashboard/API foundation exist.
-- Current recommended next step: Phase 06.
+- Production code: Phase 00 eval infrastructure, Phase 01 storage/search foundation, Phase 02 threading foundation, Phase 03 scoring/attention foundation, Phase 04 retrieval-first AI-query foundation, Phase 05 local dashboard/API foundation, and Phase 06 final reliability/eval/documentation hardening exist.
+- Current recommended next step: choose future scope, likely real connector adapter design behind the internal schema or packaging/storage hardening for a local desktop release.
 
 ## Phase 00: Evaluation Foundation and Mock Connector Harness
 
@@ -375,20 +375,45 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 
 ### Implementation Summary
 
-- Not started.
+- Added Phase 06 final eval suite and `npm run eval:final`.
+- Added Phase 06 cumulative suite composition so `npm run eval:cumulative` now covers Phase 00 through Phase 06.
+- Added large deterministic synthetic corpus smoke checks covering replay, duplicate recovery, malformed-event recovery, storage projection, search, scoring, attention queue, AI-query, and privacy boundaries.
+- Added final API hardening checks for status boundary text, excessive limit clamping, malformed JSON recovery, secret-probe refusal, and dashboard/API redaction.
+- Hardened the dashboard server with bounded query parameters, controlled 400/413 client errors, generic 500 responses, `x-content-type-options: nosniff`, ASCII-safe boundary text, and an externally-owned store close path for evals.
+- Added final documentation/runtime checks and a read-only source/dependency audit.
+- Documented the MVP runtime decision: keep `node:sqlite` for the local prototype, require Node.js 22 or newer, accept the experimental warning for MVP eval/local use, and revisit storage before packaged distribution.
+- Expanded `README.md`, added `docs/RUNTIME_AND_LIMITATIONS.md`, and updated `AGENTS.md` for the completed Phase 06 state.
+- Updated dashboard startup to fall back to an available local port if the default port is occupied and to close cleanly on termination signals.
 
 ### Bugs or Failures Found
 
-- None yet.
+- Initial Phase 06 typecheck failed because the final eval needed a way to close a dashboard server without closing an externally-owned store.
+- First final eval run failed because documentation did not yet describe the final eval command or runtime/storage decision.
+- The first source audit was too broad and flagged its own audit vocabulary instead of actual outbound/live connector hooks.
+- The first large-corpus privacy check inspected raw accepted replay events rather than user-facing/model-facing derived outputs.
+- Node continues to emit an experimental warning for built-in `node:sqlite`; this is now documented as an accepted MVP caveat.
 
 ### Fixes Made
 
-- None yet.
+- Added `closeWithoutStore()` and store ownership handling to the dashboard server.
+- Added bounded API parameter parsing and safe JSON body parsing with size limits.
+- Changed malformed JSON responses from raw 500 errors to controlled 400 responses.
+- Changed unexpected API errors to generic `internal server error` responses to avoid leaking raw exception text.
+- Refined the final source audit to scan production source for concrete outbound automation hooks and package dependencies for live connector packages.
+- Scoped the large-corpus privacy assertion to derived/search/query outputs rather than raw local replay input.
+- Updated README, runtime limitations docs, and AGENTS handoff notes.
+- Added dashboard startup fallback so local testing can continue when port `4173` is already occupied.
 
 ### Final Eval Result
 
-- Not run.
+- `npm run typecheck`: passed.
+- `npm test`: passed, 39 tests passed and 0 failed.
+- `npm run test:e2e`: passed, 1 test passed and 0 failed.
+- `npm run eval:final`: passed, 18 checks passed and 0 failed.
+- `npm run eval:ai`: passed, 5 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 140 checks passed and 0 failed.
+- Manual leak scan of generated final and cumulative reports found no occurrences of Phase 06 synthetic private/secret strings.
 
 ### Decision
 
-- Pending earlier phases.
+- Phase 06 passes its quality threshold. The MVP phase plan is complete through final evals.

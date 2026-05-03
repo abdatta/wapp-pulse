@@ -15,10 +15,12 @@ export type DashboardServer = {
   store: LocalMessageStore;
   listen(port?: number, host?: string): Promise<number>;
   close(): Promise<void>;
+  closeWithoutStore(): Promise<void>;
 };
 
 export async function createDashboardServer(store?: LocalMessageStore): Promise<DashboardServer> {
   const localStore = store ?? (await createSeededDashboardStore());
+  const ownsStore = store === undefined;
   const server = createServer((request, response) => {
     void handleRequest(localStore, request, response);
   });
@@ -37,16 +39,10 @@ export async function createDashboardServer(store?: LocalMessageStore): Promise<
       });
     },
     close() {
-      return new Promise((resolve, reject) => {
-        server.close((error) => {
-          localStore.close();
-          if (error) {
-            reject(error);
-            return;
-          }
-          resolve();
-        });
-      });
+      return closeServer(server, ownsStore ? localStore : undefined);
+    },
+    closeWithoutStore() {
+      return closeServer(server);
     }
   };
 }
@@ -85,7 +81,7 @@ async function handleRequest(
         localFirst: true,
         readOnly: true,
         connectorMode: "synthetic-replay",
-        boundary: "Local-first · read-only · synthetic replay · private chats excluded"
+        boundary: "Local-first - read-only - synthetic replay - private chats excluded"
       });
       return;
     }
@@ -97,7 +93,7 @@ async function handleRequest(
         chatId: url.searchParams.get("chatId") ?? undefined,
         senderId: url.searchParams.get("senderId") ?? undefined,
         messageId: url.searchParams.get("messageId") ?? undefined,
-        limit: numberParam(url.searchParams.get("limit"), 50)
+        limit: boundedNumberParam(url.searchParams.get("limit"), 50, 1, 200)
       });
       sendJson(response, 200, {
         messages: messages.map((message) => toDashboardMessage(store, message))
@@ -128,7 +124,7 @@ async function handleRequest(
     }
 
     if (request.method === "GET" && url.pathname === "/api/attention") {
-      const threshold = numberParam(url.searchParams.get("threshold"), 0.55);
+      const threshold = boundedNumberParam(url.searchParams.get("threshold"), 0.55, 0, 1);
       sendJson(response, 200, {
         items: store
           .getAttentionQueue({ threshold, targetType: "thread" })
@@ -146,8 +142,26 @@ async function handleRequest(
 
     sendJson(response, 404, { error: "not found" });
   } catch (error) {
-    sendJson(response, 500, { error: error instanceof Error ? error.message : "unknown error" });
+    if (error instanceof HttpError) {
+      sendJson(response, error.status, { error: error.publicMessage });
+      return;
+    }
+
+    sendJson(response, 500, { error: "internal server error" });
   }
+}
+
+function closeServer(server: Server, store?: LocalMessageStore): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.close((error) => {
+      store?.close();
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
+  });
 }
 
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
@@ -157,25 +171,39 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 function send(response: ServerResponse, status: number, contentType: string, body: string): void {
   response.writeHead(status, {
     "content-type": contentType,
-    "cache-control": "no-store"
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
   });
   response.end(body);
 }
 
-function numberParam(value: string | null, fallback: number): number {
+function boundedNumberParam(value: string | null, fallback: number, min: number, max: number): number {
   if (value === null) {
     return fallback;
   }
 
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  if (!Number.isFinite(parsed)) {
+    return fallback;
+  }
+
+  return Math.max(min, Math.min(max, parsed));
 }
 
 async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
+  const maxBytes = 16 * 1024;
+  let totalBytes = 0;
 
   for await (const chunk of request) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    const buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    totalBytes += buffer.length;
+
+    if (totalBytes > maxBytes) {
+      throw new HttpError(413, "request too large");
+    }
+
+    chunks.push(buffer);
   }
 
   if (chunks.length === 0) {
@@ -183,6 +211,24 @@ async function readJsonBody(request: IncomingMessage): Promise<Record<string, un
   }
 
   const raw = Buffer.concat(chunks).toString("utf8");
-  return JSON.parse(raw) as Record<string, unknown>;
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    throw new HttpError(400, "invalid json");
+  }
+
+  throw new HttpError(400, "invalid json");
 }
 
+class HttpError extends Error {
+  public constructor(
+    public readonly status: number,
+    public readonly publicMessage: string
+  ) {
+    super(publicMessage);
+  }
+}
