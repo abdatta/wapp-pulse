@@ -16,6 +16,8 @@ Required scenario coverage:
 
 - Direct personal chats.
 - Group chats with multiple senders.
+- Contact display names, group names, aliases, unknown contacts, renamed contacts, and phone-like ids.
+- Group participant metadata and sender attribution.
 - Time-sensitive requests.
 - Family or friend coordination.
 - Appointment and delivery updates.
@@ -44,6 +46,8 @@ Each scenario should define:
 - Expected thread assignments once threading exists.
 - Expected attention rankings once scoring exists.
 - Expected evidence sets once AI-query exists.
+- Expected identity display names and hidden ids once identity controls exist.
+- Expected thread stakeholders once stakeholder sections exist.
 
 ## Mock WhatsApp/Whatsmeow-Style Event Simulation Requirements
 
@@ -53,6 +57,7 @@ It must support:
 
 - Direct and group chat event shapes.
 - Sender display names and ids.
+- Contact display names, group display names, participant display names, missing names, renamed contacts, and phone-like ids.
 - WhatsApp-like message ids and chat ids.
 - Duplicate delivery.
 - Reconnection replay.
@@ -128,6 +133,35 @@ It must not be treated as a production connector. It exists to make development 
 - Storage/runtime packaging decision checks.
 - Final privacy and read-only constraint checks.
 
+### Phase 07
+
+- Privacy include/exclude control tests.
+- Identity normalization tests for contacts, groups, participants, aliases, unknown names, and renamed contacts.
+- Thread stakeholder section tests for direct and group threads.
+- Sender attribution tests proving each visible group message is associated with the correct display name.
+- Dashboard/API tests proving names are shown instead of phone numbers when names are available.
+- Data reset/delete/retention tests.
+- Privacy leak tests for contact names, group names, aliases, private names, phone-like ids, message text, prompts, reports, and dashboard/API payloads.
+
+### Phase 08
+
+- Real-shaped connector adapter contract tests.
+- Direct and group inbound message mapping tests.
+- Contact/group/participant display-name mapping tests.
+- Edit/delete/duplicate/reconnect mapping tests.
+- Manual include default tests for newly seen live-shaped chats.
+- Connector capability audit proving no outbound send, bulk, auto-reply, scraping, or harvesting APIs exist.
+- Session/auth redaction tests.
+- Optional local-only live smoke test with explicit manual verification.
+
+### Phase 09
+
+- Thread precision/recall evals on richer direct and group scenarios.
+- Category classification evals.
+- Search and retrieval ranking evals for person name, group name, alias, topic, time, and action queries.
+- Stakeholder-aware AI-query evals.
+- Regression evals for noisy group chatter, promotional messages, private identities, and unsupported claims.
+
 ## Incremental Evals for Each Phase
 
 Cumulative evals must be preserved as new phases are added.
@@ -139,6 +173,9 @@ Cumulative evals must be preserved as new phases are added.
 - Phase 04 cumulative: Phase 00-03 plus retrieval and AI-query.
 - Phase 05 cumulative: Phase 00-04 plus local dashboard E2E flows.
 - Phase 06 cumulative: all phase suites plus final product scenarios.
+- Phase 07 cumulative: Phase 00-06 plus privacy controls, identity projection, and thread stakeholder sections.
+- Phase 08 cumulative: Phase 00-07 plus real-shaped connector adapter contract fixtures without requiring live account access.
+- Phase 09 cumulative: Phase 00-08 plus improved threading, categories, search, retrieval, and stakeholder-aware AI-query.
 
 Example: Phase 02 evals must not only test threading in isolation. They must also confirm that Phase 01 ingestion, storage, replay, and search still work correctly after thread state is added.
 
@@ -160,6 +197,9 @@ Final evals should verify:
 - Redaction in logs, reports, prompts, and outputs.
 - Dashboard user flows.
 - No outbound WhatsApp actions exist in the MVP.
+- Contact and group display names appear on visible surfaces when allowed.
+- Thread stakeholder sections correctly show involved people, group context, and sender-message attribution.
+- Phone-like ids are hidden or redacted when display names are available.
 
 ## Regression Rules
 
@@ -189,6 +229,9 @@ Feature thresholds should be defined per phase:
 - Scoring: minimum urgent-item recall, maximum noisy false-positive rate, deterministic stale/decay behavior, and reason coverage.
 - AI-query: evidence sufficiency, groundedness, citation accuracy, refusal quality, privacy, and usefulness thresholds.
 - Dashboard: API integration pass rate, E2E pass rate, and privacy boundary checks.
+- Identity/stakeholders: exact display-name matching, sender attribution accuracy, stakeholder completeness, and zero private identity leakage.
+- Real connector pilot: adapter contract pass rate, no-outbound capability audit, session redaction, and manual include default checks.
+- Intelligence quality: thread/category precision and recall, ordered search/retrieval quality, stakeholder-name accuracy, and AI groundedness.
 
 ## Deterministic Eval Strategy
 
@@ -208,6 +251,7 @@ Test layers:
 - Integration tests for connector-to-storage flows.
 - Replay tests for full fixture scenarios.
 - E2E tests for dashboard flows.
+- Identity projection, privacy control, stakeholder aggregation, and sender attribution tests.
 - Regression tests for discovered bugs.
 
 ## AI-Based Eval Strategy
@@ -218,6 +262,7 @@ Use a rubric with these dimensions:
 
 - Groundedness: claims are supported by retrieved messages.
 - Citation accuracy: cited messages support the answer.
+- Stakeholder accuracy: contact and group names in the answer match retrieved evidence.
 - Completeness: answer includes the important supported facts.
 - Refusal quality: unsupported questions return "not enough evidence".
 - Privacy: excluded or redacted data is absent.

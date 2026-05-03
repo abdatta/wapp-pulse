@@ -27,6 +27,8 @@ The user values privacy, control, explainability, and local data boundaries over
 - As a user, I can replay a synthetic message scenario and see messages ingested into local storage.
 - As a user, I can search across my local message corpus by text, sender, chat, time range, and thread.
 - As a user, I can see related messages grouped into evolving threads rather than only raw chronological chat logs.
+- As a user, I can see contact names and group names instead of needing to remember phone numbers or opaque ids.
+- As a user, I can open a thread and see its stakeholders: which people and groups are involved, who sent which messages, and who appears to need action.
 - As a user, I can see which messages or threads need attention and why they were scored that way.
 - As a user, I can exclude private chats from indexing, scoring, and AI-query flows.
 - As a user, I can ask questions about my messages and receive evidence-backed answers with citations to local messages.
@@ -89,7 +91,11 @@ The MVP does not require a real WhatsApp connector.
 ## Future Scope
 
 - Real WhatsApp connector adapter that maps approved live events into the internal schema.
+- Contact, group, and alias identity controls that use names in visible surfaces while preserving stable internal ids.
+- Thread stakeholder sections for direct and group conversations.
+- Privacy controls for chat inclusion/exclusion, data reset/delete, and raw event retention.
 - Richer thread classification using embeddings and model-assisted labeling.
+- Thread categories and stakeholder-aware search/retrieval.
 - Local embedding model support.
 - User-configurable scoring rules and allowlists/blocklists.
 - Calendar, tasks, or email integrations with explicit user permission.

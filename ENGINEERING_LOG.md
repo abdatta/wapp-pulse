@@ -417,3 +417,41 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 ### Decision
 
 - Phase 06 passes its quality threshold. The MVP phase plan is complete through final evals.
+
+## Future Phase Planning: Privacy, Real Connector Pilot, and Intelligence Quality
+
+### Planned Work
+
+- Add the minimum next product arc as Phase 07, Phase 08, and Phase 09.
+- Phase 07: privacy controls, contact/group identity, aliases, data controls, and thread stakeholder sections.
+- Phase 08: read-only real WhatsApp connector pilot through an isolated adapter boundary.
+- Phase 09: intelligence quality improvements for threading, categories, search, retrieval, and stakeholder-aware answers.
+
+### Eval Strategy
+
+- Preserve all Phase 00-06 cumulative evals.
+- Add identity/stakeholder evals before live account testing.
+- Add real-shaped connector contract evals that do not require live WhatsApp access.
+- Add quality evals for richer threading, categories, search ranking, retrieval, and stakeholder-aware AI-query.
+
+### Implementation Summary
+
+- Added phase planning docs for Phase 07, Phase 08, and Phase 09.
+- Updated `PLAN.md`, `PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `EVALS.md`, and `AGENTS.md` to make contact names, group names, and per-thread stakeholders first-class future requirements.
+- Chose privacy-first manual inclusion as the default for future live connector data.
+
+### Bugs or Failures Found
+
+- No implementation bugs; this was planning-only.
+
+### Fixes Made
+
+- None.
+
+### Final Eval Result
+
+- Planning docs updated. Production code not changed for these future phases.
+
+### Decision
+
+- Implement Phase 07 next before any real WhatsApp connector work.

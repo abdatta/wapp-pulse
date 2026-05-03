@@ -6,7 +6,7 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, Phase 05, and Phase 06 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, a minimal local dashboard, Phase 06 final evals, large-corpus smoke checks, API hardening, and runtime/limitation documentation.
 
-Product phase status: MVP phase plan is complete through Phase 06.
+Product phase status: MVP phase plan is complete through Phase 06. The next planned product arc has three phases: Phase 07 privacy controls/identity/stakeholders, Phase 08 read-only real WhatsApp connector pilot, and Phase 09 intelligence quality.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is future scope selection: either start a real connector adapter design behind the existing internal schema, or harden packaging/storage for a local desktop release.
+The next recommended implementation step is Phase 07: privacy controls, contact/group identity, and thread stakeholder sections. Do this before any real WhatsApp connector work.
 
 ## Product Direction
 
@@ -54,6 +54,9 @@ Do not skip cumulative evals. Do not proceed to the next phase if the current ph
 - AI-query must check evidence sufficiency before generation; topically related messages are not enough.
 - Unsupported AI-query answers must say "not enough evidence".
 - Dashboard endpoints must return privacy-filtered data; do not rely on UI components to hide private/raw fields.
+- Visible surfaces should use contact names and group names instead of phone numbers or opaque ids when names are available.
+- Thread views should include stakeholders: involved people, group context, sender attribution, message counts, and latest activity.
+- Private excluded contact names, group names, aliases, and phone-like ids are sensitive and must not leak.
 
 ## Phase Map
 
@@ -64,6 +67,9 @@ Do not skip cumulative evals. Do not proceed to the next phase if the current ph
 - Phase 04: Searchable and AI-queryable corpus.
 - Phase 05: Minimal local dashboard.
 - Phase 06: Reliability, polish, documentation, and final evals.
+- Phase 07: Privacy controls, identity, and thread stakeholders.
+- Phase 08: Read-only real WhatsApp connector pilot.
+- Phase 09: Intelligence quality for threading, categories, search, and retrieval.
 
 Use `PLAN.md` for phase summaries and `PHASES/` for detailed phase instructions.
 
@@ -107,6 +113,8 @@ If a golden fixture or quality threshold changes, document why.
 - For Phase 06, decide whether experimental `node:sqlite` is acceptable for MVP packaging or should be replaced.
 
 ## What To Do Next
+
+Start with Phase 07. It should add privacy controls, names/aliases for contacts and groups, and stakeholder sections before live account testing. Then Phase 08 can add a read-only connector pilot. Phase 09 should improve threading, categories, search, and retrieval.
 
 For any new work, keep the full gate passing:
 

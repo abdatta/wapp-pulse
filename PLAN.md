@@ -1,6 +1,14 @@
 # Implementation Plan
 
-This project will be built in seven phases. Phase 00 establishes the evaluation foundation first. Phases 01-06 add product capability while preserving cumulative evals.
+The completed MVP was built in seven phases. Phase 00 established the evaluation foundation first. Phases 01-06 added product capability while preserving cumulative evals.
+
+The next product arc should use the minimum useful number of new phases:
+
+- Phase 07: Privacy controls, identity, and thread stakeholders.
+- Phase 08: Read-only real WhatsApp connector pilot.
+- Phase 09: Intelligence quality for threading, categories, search, and retrieval.
+
+This ordering is intentional: privacy and identity controls come before real account testing, and intelligence quality improvements come after real or real-shaped data can be handled safely.
 
 Workflow for every phase:
 
@@ -407,3 +415,198 @@ npm run eval:cumulative
 - Final eval report is reproducible.
 - Privacy and read-only constraints are verified.
 - Storage/runtime packaging decision is documented and tested by final smoke commands.
+
+## Phase 07: Privacy Controls, Identity, and Thread Stakeholders
+
+### Goal
+
+Make the app safe and understandable for real personal data by adding explicit privacy controls, contact/group identity handling, and per-thread stakeholder views before any live WhatsApp connector is used.
+
+### Scope
+
+- Contact, sender, group, and alias identity model.
+- Human display names for visible contacts and groups, while retaining stable internal ids.
+- Privacy controls for chat include/exclude state.
+- Privacy-first manual inclusion default for future live connector data.
+- Local data reset/delete and raw event retention settings.
+- Privacy audit report.
+- Thread stakeholder section showing involved people, group names, message counts, latest activity, and who sent which visible message.
+- Dashboard/API updates so names are used instead of phone numbers when names are available.
+
+### Out of Scope
+
+- Real WhatsApp connectivity.
+- Contact scraping or group member harvesting.
+- Importing the full address book.
+- Outbound messaging or automation.
+- Intelligence upgrades beyond stakeholder display and privacy controls.
+
+### Main Files Likely to Change
+
+- `src/privacy/*`
+- `src/storage/*`
+- `src/server/*`
+- `src/query/*`
+- `fixtures/phase07/*`
+- `tests/*`
+- `evals/*`
+- `docs/*`
+
+### Acceptance Criteria
+
+- User can see and change which chats are included or excluded.
+- Direct and group threads show stakeholder sections with human names and sender attribution.
+- Group names and contact names appear on visible surfaces when allowed.
+- Phone-like ids are hidden or redacted when display names exist.
+- Private excluded contacts, groups, aliases, and messages leak nowhere.
+- Data reset/delete/retention controls remove derived surfaces as configured.
+
+### Verification Commands
+
+```bash
+npm run typecheck
+npm test
+npm run test:e2e
+npm run eval:phase07
+npm run eval:ai
+npm run eval:cumulative
+```
+
+### Quality Threshold
+
+- Zero tolerated private identity leakage.
+- Zero tolerated private message leakage.
+- 100% deterministic privacy, identity, stakeholder, and data-control tests pass.
+- Existing Phase 00-06 cumulative evals remain green.
+
+## Phase 08: Read-Only Real WhatsApp Connector Pilot
+
+### Goal
+
+Allow carefully controlled testing with a real WhatsApp account through a read-only connector adapter while preserving the internal schema boundary, privacy controls, and no-outbound-automation rule.
+
+### Scope
+
+- Separate connector adapter package boundary.
+- Adapter contract tests using recorded/synthetic whatsmeow/wacli-style raw inbound event fixtures.
+- Mapping for direct messages, group messages, contact display names, group names, group participant names, sender metadata, timestamps, edits, deletes, duplicates, and reconnection replay.
+- Local connector setup/teardown flow with explicit read-only warnings.
+- Connector capability manifest declaring inbound-only support and no send capabilities.
+- Optional local-only live smoke-test instructions.
+- Session/credential redaction and docs.
+
+### Out of Scope
+
+- Sending messages.
+- Auto-reply.
+- Bulk messaging.
+- Contact scraping.
+- Group member harvesting.
+- Full address book import.
+- Cloud sync.
+- Mandatory live tests in CI.
+
+### Main Files Likely to Change
+
+- `src/connectors/*`
+- `src/events/*`
+- `src/privacy/*`
+- `src/storage/*`
+- `src/server/*`
+- `fixtures/phase08/*`
+- `tests/*`
+- `evals/*`
+- `docs/*`
+
+### Acceptance Criteria
+
+- Real-shaped adapter fixtures map into the internal schema and flow through ingestion, search, threading, scoring, stakeholders, AI-query, and dashboard views.
+- Core intelligence logic imports no live connector packages.
+- Connector exposes no outbound messaging, auto-reply, scraping, or harvesting APIs.
+- New live chats default to not indexed, not scored, not queried, and not displayed until included.
+- Contact and group names appear in visible surfaces when allowed.
+
+### Verification Commands
+
+```bash
+npm run typecheck
+npm test
+npm run test:e2e
+npm run eval:phase08
+npm run eval:ai
+npm run eval:cumulative
+```
+
+Optional local-only command, once implemented:
+
+```bash
+npm run connector:smoke
+```
+
+### Quality Threshold
+
+- Adapter contract tests pass for direct and group messages.
+- No outbound connector capability exists.
+- Session/auth material is redacted in logs and reports.
+- Existing synthetic/mock cumulative evals remain green without live account access.
+
+## Phase 09: Intelligence Quality for Threading, Categories, Search, and Retrieval
+
+### Goal
+
+Improve the usefulness of the app after privacy controls and real inbound ingestion are safe, focusing on better thread grouping, categorization, search/retrieval quality, and stakeholder-aware answers.
+
+### Scope
+
+- Better thread classification for group side conversations, topic shifts, quoted replies, and sender continuity.
+- Thread categories such as family, logistics, appointment, delivery, work-adjacent, school, finance/admin, social, and promotional/noise.
+- Search ranking that uses contact names, group names, aliases, thread titles, stakeholder names, recency, and score signals.
+- Retrieval improvements for AI-query using thread context and stakeholder sections.
+- Stakeholder-aware questions such as "what did Priya ask me to do?".
+- Optional user correction hooks for thread/category mistakes.
+- Expanded realistic golden scenarios.
+
+### Out of Scope
+
+- New real connector capabilities.
+- Outbound automation.
+- Remote AI provider by default.
+- Broad UI redesign unrelated to intelligence workflows.
+- Calendar/task/email integrations.
+
+### Main Files Likely to Change
+
+- `src/threads/*`
+- `src/query/*`
+- `src/search/*`
+- `src/scoring/*`
+- `src/server/*`
+- `fixtures/phase09/*`
+- `tests/*`
+- `evals/*`
+
+### Acceptance Criteria
+
+- Thread and category quality improves on richer direct and group fixtures.
+- Search and retrieval rank results correctly for person, group, topic, time, and action queries.
+- AI-query answers are stakeholder-aware, cited, and grounded.
+- Unsupported person/group/thread questions still return "not enough evidence".
+- Privacy, connector, and read-only gates remain green.
+
+### Verification Commands
+
+```bash
+npm run typecheck
+npm test
+npm run test:e2e
+npm run eval:phase09
+npm run eval:ai
+npm run eval:cumulative
+```
+
+### Quality Threshold
+
+- Thread/category metrics improve against Phase 07/08 baselines.
+- Search/retrieval ordered-result quality improves on golden scenarios.
+- Stakeholder names are accurate in answers and citations.
+- Zero privacy regressions.

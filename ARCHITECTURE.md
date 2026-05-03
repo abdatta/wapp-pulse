@@ -7,7 +7,9 @@
 - Privacy gate: Applies private-chat exclusion, secret redaction, and log-safe transformations.
 - Local event store: Persists normalized message events and processing metadata.
 - Message index: Supports text search, metadata filters, deduplication, and message lookup.
+- Identity directory: Stores local contact, sender, group, participant, and alias metadata for display names and stakeholder views.
 - Thread engine: Maintains evolving thread state across chats and time.
+- Stakeholder engine: Derives thread participants, sender attribution, group context, message counts, and latest activity from visible messages.
 - Scoring engine: Scores importance, urgency, confidence, and reasons.
 - Attention queue: Surfaces actionable messages and threads.
 - AI-query service: Retrieves evidence and generates grounded answers when enabled.
@@ -20,11 +22,13 @@
 2. The event normalizer validates and maps each event into the internal schema.
 3. The privacy gate excludes private chats and redacts secrets for logs and model-facing payloads.
 4. Accepted events are written to the local event store.
-5. Indexers update search structures.
-6. The thread engine updates thread state.
-7. The scoring engine updates message, thread, and attention scores.
-8. The dashboard and query APIs read from local storage and derived indexes.
-9. Eval runners execute the same flow using synthetic fixtures and mock connector streams.
+5. Identity projection updates contact, sender, participant, group, and alias metadata.
+6. Indexers update search structures.
+7. The thread engine updates thread state.
+8. The stakeholder engine updates thread participant and sender-attribution views.
+9. The scoring engine updates message, thread, and attention scores.
+10. The dashboard and query APIs read from local storage and derived indexes.
+11. Eval runners execute the same flow using synthetic fixtures and mock connector streams.
 
 Core intelligence logic begins after step 2 and uses only internal schemas.
 
@@ -82,6 +86,27 @@ Required schema behavior:
 - `occurredAt` reflects message time; `receivedAt` reflects local ingestion time.
 - `raw` may be stored only when allowed by privacy settings and must be excluded from AI prompts by default.
 - Malformed events are rejected or quarantined with redacted diagnostics.
+- Contact names, group names, sender display names, and aliases are personal metadata. Visible surfaces should prefer names over phone-like ids when names are available, but private excluded identity metadata must be filtered and redacted like message content.
+
+## Identity and Stakeholder Model
+
+The product should keep stable ids internally while showing human names in user-facing surfaces.
+
+Suggested entities:
+
+- `contacts`: stable contact/sender ids, display names, user aliases, phone-like ids when present, privacy status, last seen time.
+- `groups`: stable group chat ids, group display names, privacy status, last seen time.
+- `group_participants`: group id, participant/sender id, display name in that group, last seen time.
+- `identity_aliases`: user-managed display aliases for contacts or groups.
+- `thread_stakeholders`: derived thread id, stakeholder id, display name, role, message count, last message time, and evidence message ids.
+
+Display rules:
+
+- Prefer user alias, then connector-provided contact/group display name, then safe fallback label.
+- Do not show phone numbers or opaque ids when a display name is available.
+- Do not expose private excluded contact names, group names, participant names, aliases, or phone-like ids in search, scores, AI-query, API, dashboard, logs, or eval reports.
+- AI-query citations should include stable ids internally and user-friendly names externally when allowed.
+- Thread views should include a stakeholder section showing involved people, group context, sender-message attribution, message counts, and latest activity.
 
 ## Connector Abstraction
 
@@ -161,8 +186,12 @@ Suggested tables:
 - `message_versions`: edit/delete history when useful.
 - `chats`: chat metadata and privacy flags.
 - `senders`: sender metadata.
+- `contacts`: contact/sender display metadata and local aliases.
+- `groups`: group chat display metadata and privacy status.
+- `group_participants`: per-group participant identity metadata.
 - `threads`: evolving thread records.
 - `thread_messages`: message-to-thread assignments.
+- `thread_stakeholders`: derived stakeholder state for each thread.
 - `scores`: importance, urgency, confidence, and reasons.
 - `search_index`: SQLite FTS5 virtual table or equivalent index.
 - `eval_runs`: local eval report metadata.
@@ -173,6 +202,7 @@ Storage rules:
 - Encrypt-at-rest can be future scope, but schema should not prevent it.
 - Do not store secrets in logs.
 - Private excluded chats should not be indexed, scored, summarized, embedded, or shown.
+- Private excluded contact/group identity metadata should not appear in derived indexes, stakeholder rows, AI-query payloads, dashboard/API payloads, or eval reports.
 
 ## Thread Model
 
@@ -189,6 +219,15 @@ Thread state should include:
 - confidence
 - rationale
 - extracted action hints
+
+Thread stakeholder state should include:
+
+- participant/contact display names
+- group display names when a thread comes from a group
+- sender attribution for each visible message
+- message counts per stakeholder
+- latest activity per stakeholder
+- role hints such as requester, responder, mentioned, or observer when deterministically supported
 
 Initial classification can be deterministic:
 
@@ -207,6 +246,7 @@ Scoring should be explainable and conservative.
 Inputs:
 
 - Sender and chat metadata.
+- Contact names, group names, stakeholder roles, and sender/message attribution when allowed by privacy controls.
 - Private exclusion status.
 - Time sensitivity terms.
 - Direct asks and obligations.
@@ -234,17 +274,19 @@ Search should start deterministic:
 
 - Full-text search over message text.
 - Filters by chat, sender, date/time, thread, event type, and score.
+- Filters and ranking by contact display name, group name, alias, stakeholder, category, and thread title.
 - Exact message lookup by ids.
 
 AI-query should be retrieval-first:
 
 1. Parse the user question.
 2. Retrieve relevant local messages and thread context.
-3. Apply private-chat exclusion and redaction.
-4. Check whether the retrieved evidence is sufficient for the requested claim.
-5. Generate an answer using only sufficient retrieved evidence.
-6. Return citations to message ids, timestamps, and chats.
-7. Return "not enough evidence" when retrieval does not support an answer.
+3. Retrieve allowed identity/stakeholder context such as contact names, group names, sender attribution, and thread stakeholders.
+4. Apply private-chat exclusion and redaction.
+5. Check whether the retrieved evidence is sufficient for the requested claim.
+6. Generate an answer using only sufficient retrieved evidence.
+7. Return citations to message ids, timestamps, chats, and allowed stakeholder names.
+8. Return "not enough evidence" when retrieval does not support an answer.
 
 AI-query behavior must be evaluated with deterministic retrieval checks and AI-based rubric scoring for answer quality, grounding, and usefulness.
 
@@ -336,6 +378,9 @@ Privacy boundaries are enforced at multiple layers:
 - Delayed events alter thread state.
 - Malformed events crash ingestion.
 - Private messages leak into search or AI prompts.
+- Private contact names, group names, aliases, or phone-like ids leak into stakeholder views or AI prompts.
+- Visible surfaces show phone numbers or opaque ids even when names are available.
+- Group messages lose sender attribution.
 - Promotional noise dominates attention scoring.
 - Thread classification merges unrelated conversations.
 - AI-query answers unsupported claims.
@@ -351,6 +396,8 @@ Each phase should add tests that expose the failure modes it is most likely to i
 - Encrypted local database.
 - Backup and restore.
 - User-managed retention policies.
+- Contact/group identity controls and alias management.
+- Thread stakeholder views for group and direct conversations.
 - Local model support for embeddings and summaries.
 - Explicit consent flows for any remote AI provider.
 - Observability with privacy-preserving logs.
