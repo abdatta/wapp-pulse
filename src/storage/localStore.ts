@@ -1,6 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 import type { ChatKind, InternalMessageEvent } from "../events/schema";
 
+export type PrivacyPolicy = "included" | "excluded" | "manual_pending";
+export type IdentityKind = "contact" | "group";
+
 export type IngestEventResult = {
   status: "inserted" | "duplicate" | "ignored";
   eventId: string;
@@ -44,6 +47,52 @@ export type StoredThread = {
   rationale: string[];
   sourceMessageId: string;
   activeMessageCount: number;
+};
+
+export type StoredContact = {
+  contactId: string;
+  displayName: string;
+  sourceDisplayName?: string;
+  alias?: string;
+  phoneLikeId?: string;
+  isPrivateExcluded: boolean;
+  lastSeenAt: string;
+};
+
+export type StoredGroup = {
+  groupId: string;
+  displayName: string;
+  sourceDisplayName?: string;
+  alias?: string;
+  isPrivateExcluded: boolean;
+  lastSeenAt: string;
+};
+
+export type ThreadStakeholder = {
+  threadId: string;
+  stakeholderId: string;
+  displayName: string;
+  role: "requester" | "participant";
+  messageCount: number;
+  latestActivityAt: string;
+  messageIds: string[];
+  groupId?: string;
+  groupDisplayName?: string;
+};
+
+export type PrivacyAuditChat = {
+  chatId: string;
+  kind: ChatKind;
+  displayName: string;
+  privacyPolicy: PrivacyPolicy;
+  isIncluded: boolean;
+  visibleMessageCount: number;
+  indexedMessageCount: number;
+};
+
+export type PrivacyAudit = {
+  rawEventRetentionEnabled: boolean;
+  chats: PrivacyAuditChat[];
 };
 
 export type ThreadAssignment = {
@@ -103,7 +152,8 @@ export class LocalMessageStore {
         chat_id TEXT PRIMARY KEY,
         kind TEXT NOT NULL,
         display_name TEXT,
-        is_private_excluded INTEGER NOT NULL DEFAULT 0
+        is_private_excluded INTEGER NOT NULL DEFAULT 0,
+        privacy_policy TEXT NOT NULL DEFAULT 'included'
       );
 
       CREATE TABLE IF NOT EXISTS senders (
@@ -111,6 +161,40 @@ export class LocalMessageStore {
         display_name TEXT,
         is_user INTEGER NOT NULL DEFAULT 0
       );
+
+      CREATE TABLE IF NOT EXISTS contacts (
+        contact_id TEXT PRIMARY KEY,
+        source_display_name TEXT,
+        alias TEXT,
+        phone_like_id TEXT,
+        is_private_excluded INTEGER NOT NULL DEFAULT 0,
+        last_seen_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS groups (
+        group_id TEXT PRIMARY KEY,
+        source_display_name TEXT,
+        alias TEXT,
+        is_private_excluded INTEGER NOT NULL DEFAULT 0,
+        last_seen_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS group_participants (
+        group_id TEXT NOT NULL,
+        contact_id TEXT NOT NULL,
+        source_display_name TEXT,
+        is_private_excluded INTEGER NOT NULL DEFAULT 0,
+        last_seen_at TEXT NOT NULL,
+        PRIMARY KEY (group_id, contact_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+
+      INSERT OR IGNORE INTO settings (key, value)
+      VALUES ('raw_event_retention_enabled', 'true');
 
       CREATE TABLE IF NOT EXISTS events (
         event_id TEXT PRIMARY KEY,
@@ -189,15 +273,16 @@ export class LocalMessageStore {
   }
 
   public ingestEvent(event: InternalMessageEvent): IngestEventResult {
-    const inserted = this.insertEvent(event);
+    const effectiveEvent = this.eventWithEffectivePrivacy(event);
+    const inserted = this.insertEvent(effectiveEvent);
 
     if (!inserted) {
       return { status: "duplicate", eventId: event.eventId };
     }
 
-    this.upsertChat(event);
-    this.upsertSender(event);
-    this.projectMessage(event);
+    this.upsertChat(effectiveEvent);
+    this.upsertSender(effectiveEvent);
+    this.projectMessage(effectiveEvent);
 
     return { status: "inserted", eventId: event.eventId };
   }
@@ -272,6 +357,312 @@ export class LocalMessageStore {
       .prepare("SELECT message_id FROM search_index ORDER BY occurred_at ASC, message_id ASC")
       .all()
       .map((row) => String(row.message_id));
+  }
+
+  public getContact(contactId: string): StoredContact | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT contact_id, source_display_name, alias, phone_like_id, is_private_excluded, last_seen_at
+        FROM contacts
+        WHERE contact_id = ?`
+      )
+      .get(contactId);
+
+    return row ? rowToStoredContact(row) : undefined;
+  }
+
+  public listContacts(): StoredContact[] {
+    return this.db
+      .prepare(
+        `SELECT contact_id, source_display_name, alias, phone_like_id, is_private_excluded, last_seen_at
+        FROM contacts
+        WHERE is_private_excluded = 0
+        ORDER BY COALESCE(alias, source_display_name, contact_id) ASC`
+      )
+      .all()
+      .map(rowToStoredContact);
+  }
+
+  public getGroup(groupId: string): StoredGroup | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT group_id, source_display_name, alias, is_private_excluded, last_seen_at
+        FROM groups
+        WHERE group_id = ?`
+      )
+      .get(groupId);
+
+    return row ? rowToStoredGroup(row) : undefined;
+  }
+
+  public listGroups(): StoredGroup[] {
+    return this.db
+      .prepare(
+        `SELECT group_id, source_display_name, alias, is_private_excluded, last_seen_at
+        FROM groups
+        WHERE is_private_excluded = 0
+        ORDER BY COALESCE(alias, source_display_name, group_id) ASC`
+      )
+      .all()
+      .map(rowToStoredGroup);
+  }
+
+  public setIdentityAlias(kind: IdentityKind, id: string, alias: string): void {
+    const cleanAlias = alias.trim();
+    if (kind === "contact") {
+      this.db
+        .prepare(
+          `INSERT INTO contacts (contact_id, source_display_name, alias, phone_like_id, is_private_excluded, last_seen_at)
+          VALUES (?, NULL, ?, ?, 0, ?)
+          ON CONFLICT(contact_id) DO UPDATE SET alias = excluded.alias`
+        )
+        .run(id, cleanAlias, phoneLikeId(id) ?? null, new Date(0).toISOString());
+      this.refreshSearchIndexesForContact(id);
+      return;
+    }
+
+    this.db
+      .prepare(
+        `INSERT INTO groups (group_id, source_display_name, alias, is_private_excluded, last_seen_at)
+        VALUES (?, NULL, ?, 0, ?)
+        ON CONFLICT(group_id) DO UPDATE SET alias = excluded.alias`
+      )
+      .run(id, cleanAlias, new Date(0).toISOString());
+    this.refreshSearchIndexesForChat(id);
+  }
+
+  public setChatPrivacy(chatId: string, privacyPolicy: Exclude<PrivacyPolicy, "manual_pending">): void {
+    const excluded = privacyPolicy === "excluded";
+
+    this.db
+      .prepare(
+        `UPDATE chats
+        SET privacy_policy = ?, is_private_excluded = ?
+        WHERE chat_id = ?`
+      )
+      .run(privacyPolicy, excluded ? 1 : 0, chatId);
+    this.db.prepare("UPDATE messages SET is_private_excluded = ? WHERE chat_id = ?").run(excluded ? 1 : 0, chatId);
+    this.db
+      .prepare(
+        `UPDATE contacts
+        SET is_private_excluded = ?
+        WHERE contact_id IN (SELECT DISTINCT sender_id FROM messages WHERE chat_id = ? AND sender_id IS NOT NULL)`
+      )
+      .run(excluded ? 1 : 0, chatId);
+    this.db.prepare("UPDATE groups SET is_private_excluded = ? WHERE group_id = ?").run(excluded ? 1 : 0, chatId);
+    this.db
+      .prepare("UPDATE group_participants SET is_private_excluded = ? WHERE group_id = ?")
+      .run(excluded ? 1 : 0, chatId);
+
+    const messageIds = this.db
+      .prepare("SELECT message_id FROM messages WHERE chat_id = ? ORDER BY occurred_at ASC, message_id ASC")
+      .all(chatId)
+      .map((row) => String(row.message_id));
+
+    if (excluded) {
+      for (const messageId of messageIds) {
+        this.removeFromSearchIndex(messageId);
+        this.deactivateMessageThreadAssignment(messageId);
+      }
+      this.deleteScoresForMessages(messageIds);
+      return;
+    }
+
+    for (const messageId of messageIds) {
+      this.refreshSearchIndex(messageId);
+      const message = this.getMessage(messageId);
+      if (message && !message.deletedAt && !message.isPrivateExcluded && !this.getThreadAssignment(message.messageId)?.isActive) {
+        this.assignThreadForVisibleMessage(message, message.receivedAt);
+      }
+    }
+  }
+
+  public getPrivacyAudit(): PrivacyAudit {
+    const chats = this.db
+      .prepare(
+        `SELECT chat_id, kind, display_name, is_private_excluded, privacy_policy
+        FROM chats
+        ORDER BY chat_id ASC`
+      )
+      .all()
+      .map((row) => {
+        const chatId = String(row.chat_id);
+        const kind = row.kind as ChatKind;
+        const privacyPolicy = parsePrivacyPolicy(optionalString(row.privacy_policy));
+        const included = privacyPolicy === "included";
+        const displayName =
+          privacyPolicy === "excluded"
+            ? "[REDACTED_PRIVATE_CHAT]"
+            : this.displayNameForChat(chatId, kind, optionalString(row.display_name)) ?? "Unknown chat";
+
+        return {
+          chatId,
+          kind,
+          displayName,
+          privacyPolicy,
+          isIncluded: included,
+          visibleMessageCount: getCount(
+            this.db,
+            `SELECT COUNT(*) AS count FROM messages WHERE chat_id = '${escapeSqlLiteral(chatId)}' AND deleted_at IS NULL AND is_private_excluded = 0`
+          ),
+          indexedMessageCount: getCount(
+            this.db,
+            `SELECT COUNT(*) AS count FROM search_index WHERE chat_id = '${escapeSqlLiteral(chatId)}'`
+          )
+        };
+      });
+
+    return {
+      rawEventRetentionEnabled: this.getRawEventRetentionEnabled(),
+      chats
+    };
+  }
+
+  public setRawEventRetentionEnabled(enabled: boolean): void {
+    this.db
+      .prepare("INSERT INTO settings (key, value) VALUES ('raw_event_retention_enabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(enabled ? "true" : "false");
+  }
+
+  public getRawEventRetentionEnabled(): boolean {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = 'raw_event_retention_enabled'").get();
+    return optionalString(row?.value) !== "false";
+  }
+
+  public getStoredRawEventJson(eventId: string): string | undefined {
+    const row = this.db.prepare("SELECT raw_json FROM events WHERE event_id = ?").get(eventId);
+    return optionalString(row?.raw_json);
+  }
+
+  public deleteChatData(chatId: string): void {
+    const messageIds = this.db
+      .prepare("SELECT message_id FROM messages WHERE chat_id = ?")
+      .all(chatId)
+      .map((row) => String(row.message_id));
+    const threadIds = unique(
+      messageIds
+        .map((messageId) => this.getThreadAssignment(messageId)?.threadId)
+        .filter((threadId): threadId is string => typeof threadId === "string")
+    );
+
+    if (messageIds.length === 0) {
+      this.db.prepare("DELETE FROM events WHERE chat_id = ?").run(chatId);
+      this.db.prepare("DELETE FROM group_participants WHERE group_id = ?").run(chatId);
+      this.db.prepare("DELETE FROM groups WHERE group_id = ?").run(chatId);
+      this.db.prepare("DELETE FROM chats WHERE chat_id = ?").run(chatId);
+      return;
+    }
+
+    for (const messageId of messageIds) {
+      this.removeFromSearchIndex(messageId);
+    }
+
+    this.deleteScoresForMessages(messageIds);
+    this.deleteScoresForThreads(threadIds);
+    this.db.prepare(`DELETE FROM thread_messages WHERE message_id IN (${placeholders(messageIds.length)})`).run(...messageIds);
+    this.db.prepare(`DELETE FROM messages WHERE message_id IN (${placeholders(messageIds.length)})`).run(...messageIds);
+    this.db.prepare("DELETE FROM events WHERE chat_id = ?").run(chatId);
+    this.db.prepare("DELETE FROM group_participants WHERE group_id = ?").run(chatId);
+    this.db.prepare("DELETE FROM groups WHERE group_id = ?").run(chatId);
+    this.db.prepare("DELETE FROM chats WHERE chat_id = ?").run(chatId);
+
+    for (const threadId of threadIds) {
+      this.recomputeThread(threadId);
+    }
+  }
+
+  public getThreadStakeholders(threadId: string): ThreadStakeholder[] {
+    const rows = this.db
+      .prepare(
+        `SELECT
+          m.message_id,
+          m.chat_id,
+          m.chat_kind,
+          m.chat_display_name,
+          m.sender_id,
+          m.sender_display_name,
+          m.text,
+          m.occurred_at
+        FROM thread_messages tm
+        JOIN messages m ON m.message_id = tm.message_id
+        WHERE
+          tm.thread_id = ?
+          AND tm.is_active = 1
+          AND m.deleted_at IS NULL
+          AND m.is_private_excluded = 0
+        ORDER BY m.occurred_at ASC, m.message_id ASC`
+      )
+      .all(threadId);
+
+    const stakeholders = new Map<string, ThreadStakeholder>();
+
+    for (const row of rows) {
+      const senderId = optionalString(row.sender_id) ?? "unknown";
+      const key = senderId;
+      const chatKind = row.chat_kind as ChatKind;
+      const chatId = String(row.chat_id);
+      const messageId = String(row.message_id);
+      const occurredAt = String(row.occurred_at);
+      const existing = stakeholders.get(key);
+      const displayName =
+        senderId === "unknown"
+          ? "Unknown sender"
+          : this.displayNameForContact(senderId, optionalString(row.sender_display_name));
+      const groupDisplayName =
+        chatKind === "group" ? this.displayNameForChat(chatId, chatKind, optionalString(row.chat_display_name)) : undefined;
+
+      if (existing) {
+        existing.messageCount += 1;
+        existing.latestActivityAt = occurredAt > existing.latestActivityAt ? occurredAt : existing.latestActivityAt;
+        existing.messageIds.push(messageId);
+        if (containsDirectAsk(optionalString(row.text))) {
+          existing.role = "requester";
+        }
+        continue;
+      }
+
+      stakeholders.set(key, {
+        threadId,
+        stakeholderId: safePublicId(senderId),
+        displayName,
+        role: containsDirectAsk(optionalString(row.text)) ? "requester" : "participant",
+        messageCount: 1,
+        latestActivityAt: occurredAt,
+        messageIds: [messageId],
+        groupId: chatKind === "group" ? chatId : undefined,
+        groupDisplayName
+      });
+    }
+
+    return Array.from(stakeholders.values()).sort((left, right) => left.displayName.localeCompare(right.displayName));
+  }
+
+  public displayNameForContact(contactId: string, fallback?: string): string {
+    const contact = this.getContact(contactId);
+    if (contact && !contact.isPrivateExcluded) {
+      return contact.displayName;
+    }
+
+    if (fallback && !looksPhoneLike(fallback)) {
+      return fallback;
+    }
+
+    return "Unknown sender";
+  }
+
+  public displayNameForChat(chatId: string, kind: ChatKind, fallback?: string): string | undefined {
+    if (kind === "group") {
+      const group = this.getGroup(chatId);
+      if (group && !group.isPrivateExcluded) {
+        return group.displayName;
+      }
+    }
+
+    if (fallback && !looksPhoneLike(fallback)) {
+      return fallback;
+    }
+
+    return kind === "direct" ? "Direct chat" : "Unknown chat";
   }
 
   public getThread(threadId: string): StoredThread | undefined {
@@ -576,29 +967,38 @@ export class LocalMessageStore {
         event.chat.chatId,
         event.sender?.senderId ?? null,
         event.message?.messageId ?? null,
-        event.chat.isPrivateExcluded === true ? 1 : 0,
-        JSON.stringify(event)
+        this.isEventPrivateExcluded(event) ? 1 : 0,
+        JSON.stringify(this.getRawEventRetentionEnabled() ? event : minimalRawEvent(event))
       );
 
     return result.changes > 0;
   }
 
   private upsertChat(event: InternalMessageEvent): void {
+    const privacyPolicy = this.policyForEvent(event);
+    const isPrivateExcluded = privacyPolicy !== "included";
+
     this.db
       .prepare(
-        `INSERT INTO chats (chat_id, kind, display_name, is_private_excluded)
-        VALUES (?, ?, ?, ?)
+        `INSERT INTO chats (chat_id, kind, display_name, is_private_excluded, privacy_policy)
+        VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(chat_id) DO UPDATE SET
           kind = excluded.kind,
           display_name = COALESCE(excluded.display_name, chats.display_name),
-          is_private_excluded = MAX(chats.is_private_excluded, excluded.is_private_excluded)`
+          is_private_excluded = excluded.is_private_excluded,
+          privacy_policy = excluded.privacy_policy`
       )
       .run(
         event.chat.chatId,
         event.chat.kind,
         event.chat.displayName ?? null,
-        event.chat.isPrivateExcluded === true ? 1 : 0
+        isPrivateExcluded ? 1 : 0,
+        privacyPolicy
       );
+
+    if (event.chat.kind === "group") {
+      this.upsertGroup(event.chat.chatId, event.chat.displayName, isPrivateExcluded, event.occurredAt);
+    }
   }
 
   private upsertSender(event: InternalMessageEvent): void {
@@ -615,6 +1015,123 @@ export class LocalMessageStore {
           is_user = MAX(senders.is_user, excluded.is_user)`
       )
       .run(event.sender.senderId, event.sender.displayName ?? null, event.sender.isUser === true ? 1 : 0);
+
+    const isPrivateExcluded = this.isEventPrivateExcluded(event);
+    this.upsertContact(event.sender.senderId, event.sender.displayName, isPrivateExcluded, event.occurredAt);
+
+    if (event.chat.kind === "group") {
+      this.upsertGroupParticipant(
+        event.chat.chatId,
+        event.sender.senderId,
+        event.sender.displayName,
+        isPrivateExcluded,
+        event.occurredAt
+      );
+    }
+  }
+
+  private upsertContact(
+    contactId: string,
+    displayName: string | undefined,
+    isPrivateExcluded: boolean,
+    lastSeenAt: string
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO contacts (
+          contact_id,
+          source_display_name,
+          alias,
+          phone_like_id,
+          is_private_excluded,
+          last_seen_at
+        ) VALUES (?, ?, NULL, ?, ?, ?)
+        ON CONFLICT(contact_id) DO UPDATE SET
+          source_display_name = COALESCE(excluded.source_display_name, contacts.source_display_name),
+          phone_like_id = COALESCE(excluded.phone_like_id, contacts.phone_like_id),
+          is_private_excluded = excluded.is_private_excluded,
+          last_seen_at = MAX(contacts.last_seen_at, excluded.last_seen_at)`
+      )
+      .run(contactId, displayName ?? null, phoneLikeId(contactId) ?? null, isPrivateExcluded ? 1 : 0, lastSeenAt);
+  }
+
+  private upsertGroup(
+    groupId: string,
+    displayName: string | undefined,
+    isPrivateExcluded: boolean,
+    lastSeenAt: string
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO groups (
+          group_id,
+          source_display_name,
+          alias,
+          is_private_excluded,
+          last_seen_at
+        ) VALUES (?, ?, NULL, ?, ?)
+        ON CONFLICT(group_id) DO UPDATE SET
+          source_display_name = COALESCE(excluded.source_display_name, groups.source_display_name),
+          is_private_excluded = excluded.is_private_excluded,
+          last_seen_at = MAX(groups.last_seen_at, excluded.last_seen_at)`
+      )
+      .run(groupId, displayName ?? null, isPrivateExcluded ? 1 : 0, lastSeenAt);
+  }
+
+  private upsertGroupParticipant(
+    groupId: string,
+    contactId: string,
+    displayName: string | undefined,
+    isPrivateExcluded: boolean,
+    lastSeenAt: string
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO group_participants (
+          group_id,
+          contact_id,
+          source_display_name,
+          is_private_excluded,
+          last_seen_at
+        ) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(group_id, contact_id) DO UPDATE SET
+          source_display_name = COALESCE(excluded.source_display_name, group_participants.source_display_name),
+          is_private_excluded = excluded.is_private_excluded,
+          last_seen_at = MAX(group_participants.last_seen_at, excluded.last_seen_at)`
+      )
+      .run(groupId, contactId, displayName ?? null, isPrivateExcluded ? 1 : 0, lastSeenAt);
+  }
+
+  private eventWithEffectivePrivacy(event: InternalMessageEvent): InternalMessageEvent {
+    return {
+      ...event,
+      chat: {
+        ...event.chat,
+        isPrivateExcluded: this.isEventPrivateExcluded(event)
+      }
+    };
+  }
+
+  private isEventPrivateExcluded(event: InternalMessageEvent): boolean {
+    return this.policyForEvent(event) !== "included";
+  }
+
+  private policyForEvent(event: InternalMessageEvent): PrivacyPolicy {
+    const existingPolicy = this.getChatPrivacyPolicy(event.chat.chatId);
+    if (existingPolicy) {
+      return existingPolicy;
+    }
+
+    if (event.source === "future-real-adapter") {
+      return "manual_pending";
+    }
+
+    return event.chat.isPrivateExcluded === true ? "excluded" : "included";
+  }
+
+  private getChatPrivacyPolicy(chatId: string): PrivacyPolicy | undefined {
+    const row = this.db.prepare("SELECT privacy_policy FROM chats WHERE chat_id = ?").get(chatId);
+    return row ? parsePrivacyPolicy(optionalString(row.privacy_policy)) : undefined;
   }
 
   private projectMessage(event: InternalMessageEvent): void {
@@ -697,7 +1214,7 @@ export class LocalMessageStore {
         event.occurredAt,
         event.receivedAt,
         event.occurredAt,
-        event.chat.isPrivateExcluded === true ? 1 : 0,
+        this.isEventPrivateExcluded(event) ? 1 : 0,
         event.eventId
       );
 
@@ -758,11 +1275,63 @@ export class LocalMessageStore {
         `INSERT INTO search_index (message_id, text, chat_id, sender_id, occurred_at)
         VALUES (?, ?, ?, ?, ?)`
       )
-      .run(message.messageId, message.text, message.chatId, message.senderId ?? null, message.occurredAt);
+      .run(message.messageId, this.searchTextForMessage(message), message.chatId, message.senderId ?? null, message.occurredAt);
   }
 
   private removeFromSearchIndex(messageId: string): void {
     this.db.prepare("DELETE FROM search_index WHERE message_id = ?").run(messageId);
+  }
+
+  private deleteScoresForMessages(messageIds: string[]): void {
+    if (messageIds.length === 0) {
+      return;
+    }
+
+    this.db
+      .prepare(`DELETE FROM scores WHERE target_type = 'message' AND target_id IN (${placeholders(messageIds.length)})`)
+      .run(...messageIds);
+  }
+
+  private deleteScoresForThreads(threadIds: string[]): void {
+    if (threadIds.length === 0) {
+      return;
+    }
+
+    this.db
+      .prepare(`DELETE FROM scores WHERE target_type = 'thread' AND target_id IN (${placeholders(threadIds.length)})`)
+      .run(...threadIds);
+  }
+
+  private searchTextForMessage(message: StoredMessage): string {
+    return [
+      message.text,
+      this.displayNameForChat(message.chatId, message.chatKind, message.chatDisplayName),
+      message.senderId ? this.displayNameForContact(message.senderId, message.senderDisplayName) : undefined
+    ]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .join(" ");
+  }
+
+  private refreshSearchIndexesForContact(contactId: string): void {
+    const messageIds = this.db
+      .prepare("SELECT message_id FROM messages WHERE sender_id = ?")
+      .all(contactId)
+      .map((row) => String(row.message_id));
+
+    for (const messageId of messageIds) {
+      this.refreshSearchIndex(messageId);
+    }
+  }
+
+  private refreshSearchIndexesForChat(chatId: string): void {
+    const messageIds = this.db
+      .prepare("SELECT message_id FROM messages WHERE chat_id = ?")
+      .all(chatId)
+      .map((row) => String(row.message_id));
+
+    for (const messageId of messageIds) {
+      this.refreshSearchIndex(messageId);
+    }
   }
 
   private assignThreadForCreatedMessage(event: InternalMessageEvent): void {
@@ -776,8 +1345,16 @@ export class LocalMessageStore {
       return;
     }
 
-    const quotedThreadId = event.message?.quotedMessageId
-      ? this.getThreadAssignment(event.message.quotedMessageId)?.threadId
+    this.assignThreadForVisibleMessage(message, event.receivedAt, event.message?.quotedMessageId);
+  }
+
+  private assignThreadForVisibleMessage(
+    message: StoredMessage,
+    assignedAt: string,
+    quotedMessageId?: string
+  ): void {
+    const quotedThreadId = quotedMessageId
+      ? this.getThreadAssignment(quotedMessageId)?.threadId
       : undefined;
 
     if (quotedThreadId) {
@@ -786,7 +1363,7 @@ export class LocalMessageStore {
         message,
         reasons: ["quoted_message"],
         confidence: 0.95,
-        assignedAt: event.receivedAt
+        assignedAt
       });
       return;
     }
@@ -798,7 +1375,7 @@ export class LocalMessageStore {
         message,
         reasons: candidate.reasons,
         confidence: candidate.confidence,
-        assignedAt: event.receivedAt
+        assignedAt
       });
       return;
     }
@@ -809,7 +1386,7 @@ export class LocalMessageStore {
       message,
       reasons: ["new_thread"],
       confidence: 0.6,
-      assignedAt: event.receivedAt
+      assignedAt
     });
   }
 
@@ -1053,6 +1630,36 @@ function rowToStoredThread(row: Record<string, unknown>): StoredThread {
   };
 }
 
+function rowToStoredContact(row: Record<string, unknown>): StoredContact {
+  const alias = optionalString(row.alias);
+  const sourceDisplayName = optionalString(row.source_display_name);
+  const phoneId = optionalString(row.phone_like_id);
+
+  return {
+    contactId: safePublicId(String(row.contact_id)),
+    displayName: alias ?? sourceDisplayName ?? (phoneId ? "Unknown sender" : String(row.contact_id)),
+    sourceDisplayName,
+    alias,
+    phoneLikeId: undefined,
+    isPrivateExcluded: Number(row.is_private_excluded) === 1,
+    lastSeenAt: String(row.last_seen_at)
+  };
+}
+
+function rowToStoredGroup(row: Record<string, unknown>): StoredGroup {
+  const alias = optionalString(row.alias);
+  const sourceDisplayName = optionalString(row.source_display_name);
+
+  return {
+    groupId: String(row.group_id),
+    displayName: alias ?? sourceDisplayName ?? "Unknown group",
+    sourceDisplayName,
+    alias,
+    isPrivateExcluded: Number(row.is_private_excluded) === 1,
+    lastSeenAt: String(row.last_seen_at)
+  };
+}
+
 function rowToThreadAssignment(row: Record<string, unknown>): ThreadAssignment {
   return {
     threadId: String(row.thread_id),
@@ -1079,6 +1686,57 @@ function rowToStoredScore(row: Record<string, unknown>): StoredScore {
 
 function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+function parsePrivacyPolicy(value: string | undefined): PrivacyPolicy {
+  if (value === "excluded" || value === "manual_pending") {
+    return value;
+  }
+
+  return "included";
+}
+
+function phoneLikeId(value: string): string | undefined {
+  return looksPhoneLike(value) ? value : undefined;
+}
+
+function looksPhoneLike(value: string): boolean {
+  return /(?:\+\d{7,}|\d{7,})/.test(value.replace(/[\s().-]/g, ""));
+}
+
+function safePublicId(value: string): string {
+  if (!looksPhoneLike(value)) {
+    return value;
+  }
+
+  let hash = 0;
+  for (const character of value) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  }
+
+  return `contact-${hash.toString(16)}`;
+}
+
+function minimalRawEvent(event: InternalMessageEvent): Record<string, unknown> {
+  return {
+    eventId: event.eventId,
+    eventType: event.eventType,
+    source: event.source,
+    chatId: event.chat.chatId,
+    messageId: event.message?.messageId
+  };
+}
+
+function containsDirectAsk(text: string | undefined): boolean {
+  return /\b(can you|could you|please|need you|send|bring|reply|call|remind)\b/i.test(text ?? "");
+}
+
+function placeholders(count: number): string {
+  return Array.from({ length: count }, () => "?").join(", ");
+}
+
+function escapeSqlLiteral(value: string): string {
+  return value.replace(/'/g, "''");
 }
 
 function parseStringArray(value: string | undefined): string[] {

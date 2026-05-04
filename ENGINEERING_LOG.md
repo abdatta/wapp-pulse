@@ -455,3 +455,61 @@ This log tracks phase execution. Keep entries concise but specific enough for a 
 ### Decision
 
 - Implement Phase 07 next before any real WhatsApp connector work.
+
+## Phase 07: Privacy Controls, Identity, and Thread Stakeholders
+
+### Planned Work
+
+- Add contact, sender, group, participant, and alias identity projection.
+- Prefer human display names over phone numbers or opaque ids in visible surfaces.
+- Add thread stakeholder sections with sender attribution, group context, message counts, and latest activity.
+- Add privacy controls for manual include/exclude, future live manual-pending defaults, chat data deletion, and raw event retention.
+- Keep private names, group names, aliases, phone-like ids, messages, secrets, prompts, API payloads, and eval reports leak-free.
+
+### Eval Strategy
+
+- Build Phase 07 fixture and eval suite first.
+- Test identity aliases, group names, stakeholder sections, name-aware search, manual-pending future connector defaults, manual include/exclude, API privacy audit, AI-query display names, and leak checks.
+- Add deterministic tests for aliases/stakeholders, chat data deletion, and raw event retention.
+- Preserve Phase 00-06 cumulative evals.
+
+### Implementation Summary
+
+- Added `fixtures/phase07/privacy-identity-stakeholders.v1.json`.
+- Added Phase 07 eval suite, runner, package script, and cumulative composition.
+- Added SQLite identity tables for contacts, groups, group participants, and settings.
+- Added privacy policy states: `included`, `excluded`, and `manual_pending`.
+- Future real adapter events now default to `manual_pending`, staying out of search, threads, scores, AI-query, and dashboard surfaces until manually included.
+- Added contact/group alias support and name-aware FTS indexing.
+- Added `getThreadStakeholders()` with display names, public-safe stakeholder ids, group display names, message counts, latest activity, and sender attribution.
+- Added privacy audit, manual include/exclude, chat data deletion, and raw event retention controls.
+- Updated dashboard API/data adapters to expose privacy audit and thread stakeholders.
+- Updated AI-query evidence and action-item answers to use allowed display names.
+- Updated README and AGENTS handoff for Phase 07 completion.
+
+### Bugs or Failures Found
+
+- Initial Phase 07 typecheck failed because the eval referenced planned store methods before implementation.
+- First Phase 07 eval run collapsed future real adapter `manual_pending` chats into `excluded` because effective private flags were fed back into policy derivation.
+- Public contact/stakeholder objects initially exposed phone-like ids through `contactId` and `stakeholderId`.
+- The initial leak assertion inspected raw internal `StoredMessage` rows, which intentionally retain stable ids for joins, instead of only public/derived outputs.
+
+### Fixes Made
+
+- Reordered privacy policy derivation so new `future-real-adapter` chats default to `manual_pending`.
+- Replaced phone-like public contact and stakeholder ids with safe deterministic public ids.
+- Omitted phone-like ids from public contact objects.
+- Scoped the Phase 07 leak check to public/derived outputs and message ids rather than raw internal storage rows.
+
+### Final Eval Result
+
+- `npm run typecheck`: passed.
+- `npm test`: passed, 44 tests passed and 0 failed.
+- `npm run test:e2e`: passed, 1 test passed and 0 failed.
+- `npm run eval:phase07`: passed, 15 checks passed and 0 failed.
+- `npm run eval:ai`: passed, 5 checks passed and 0 failed.
+- `npm run eval:cumulative`: passed, 155 checks passed and 0 failed.
+
+### Decision
+
+- Phase 07 passes its quality threshold. Proceed to Phase 08 read-only real WhatsApp connector pilot.

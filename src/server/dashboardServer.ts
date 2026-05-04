@@ -133,6 +133,20 @@ async function handleRequest(
       return;
     }
 
+    if (request.method === "GET" && url.pathname === "/api/privacy/audit") {
+      sendJson(response, 200, store.getPrivacyAudit());
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname.startsWith("/api/privacy/chats/")) {
+      const chatId = decodeURIComponent(url.pathname.replace("/api/privacy/chats/", ""));
+      const body = await readJsonBody(request);
+      const privacyPolicy = body.privacyPolicy === "included" ? "included" : "excluded";
+      store.setChatPrivacy(chatId, privacyPolicy);
+      sendJson(response, 200, store.getPrivacyAudit());
+      return;
+    }
+
     if (request.method === "POST" && url.pathname === "/api/query") {
       const body = await readJsonBody(request);
       const question = typeof body.question === "string" ? body.question : "";

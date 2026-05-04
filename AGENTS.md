@@ -4,9 +4,9 @@ This repository is for a local-first WhatsApp intelligence app. It helps a user 
 
 ## Current State
 
-Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, Phase 05, and Phase 06 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, a minimal local dashboard, Phase 06 final evals, large-corpus smoke checks, API hardening, and runtime/limitation documentation.
+Phase 00, Phase 01, Phase 02, Phase 03, Phase 04, Phase 05, Phase 06, and Phase 07 are complete. The repo now has a TypeScript eval foundation, internal event schema validation, a mock WhatsApp/whatsmeow-style connector harness, synthetic fixtures, replay utilities, redacted eval reports, deterministic tests, SQLite-backed local storage, idempotent ingestion, message projection, replay-to-storage rebuild, basic search, deterministic thread assignment, evolving thread state, thread-aware search filters, deterministic importance/urgency scoring, stale urgency decay, score reason codes, an attention queue, retrieval-first AI-query, evidence sufficiency checks, citations, redacted evidence packs, local deterministic answer generation, local AI-eval rubric checks, a privacy-filtered local API, a minimal local dashboard, Phase 06 final evals, large-corpus smoke checks, API hardening, runtime/limitation documentation, Phase 07 identity projection, privacy controls, manual include defaults, contact/group aliases, name-aware search, thread stakeholder sections, and data-control tests.
 
-Product phase status: MVP phase plan is complete through Phase 06. The next planned product arc has three phases: Phase 07 privacy controls/identity/stakeholders, Phase 08 read-only real WhatsApp connector pilot, and Phase 09 intelligence quality.
+Product phase status: MVP phase plan is complete through Phase 07. The remaining planned product arc has Phase 08 read-only real WhatsApp connector pilot and Phase 09 intelligence quality.
 
 Start by reading:
 
@@ -17,7 +17,7 @@ Start by reading:
 - `ENGINEERING_LOG.md`
 - The relevant file in `PHASES/`
 
-The next recommended implementation step is Phase 07: privacy controls, contact/group identity, and thread stakeholder sections. Do this before any real WhatsApp connector work.
+The next recommended implementation step is Phase 08: read-only real WhatsApp connector pilot. Keep it behind the connector adapter boundary and preserve Phase 07 privacy/manual-inclusion defaults.
 
 ## Product Direction
 
@@ -114,7 +114,7 @@ If a golden fixture or quality threshold changes, document why.
 
 ## What To Do Next
 
-Start with Phase 07. It should add privacy controls, names/aliases for contacts and groups, and stakeholder sections before live account testing. Then Phase 08 can add a read-only connector pilot. Phase 09 should improve threading, categories, search, and retrieval.
+Start with Phase 08. It should add real-shaped adapter contract fixtures first, then an optional local-only live smoke path. Phase 09 should improve threading, categories, search, and retrieval after connector safety is proven.
 
 For any new work, keep the full gate passing:
 
@@ -122,6 +122,7 @@ For any new work, keep the full gate passing:
 npm run typecheck
 npm test
 npm run test:e2e
+npm run eval:phase07
 npm run eval:final
 npm run eval:ai
 npm run eval:cumulative

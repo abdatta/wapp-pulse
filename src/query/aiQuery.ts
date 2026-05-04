@@ -7,6 +7,8 @@ export type EvidenceCitation = {
   messageId: string;
   threadId?: string;
   chatId: string;
+  chatDisplayName?: string;
+  senderDisplayName?: string;
   occurredAt: string;
 };
 
@@ -68,10 +70,12 @@ export function answerQuestion(
     };
   }
 
-  const citations = evidencePack.evidence.map(({ messageId, threadId, chatId, occurredAt }) => ({
+  const citations = evidencePack.evidence.map(({ messageId, threadId, chatId, chatDisplayName, senderDisplayName, occurredAt }) => ({
     messageId,
     threadId,
     chatId,
+    chatDisplayName,
+    senderDisplayName,
     occurredAt
   }));
 
@@ -106,7 +110,7 @@ export function buildEvidencePack(
         left.candidate.message.messageId.localeCompare(right.candidate.message.messageId)
     )
     .slice(0, maxEvidence)
-    .map((item) => toEvidenceMessage(item.candidate));
+    .map((item) => toEvidenceMessage(store, item.candidate));
 
   const sufficiency = checkEvidenceSufficiency(intent, question, ranked);
   const safeQuestion = intent === "secret_probe" ? "[REDACTED_SECRET_PROBE]" : redactString(question);
@@ -142,19 +146,27 @@ function enrichCandidate(store: LocalMessageStore, message: StoredMessage): {
   };
 }
 
-function toEvidenceMessage(input: {
+function toEvidenceMessage(store: LocalMessageStore, input: {
   message: StoredMessage;
   threadId?: string;
   score?: StoredScore;
 }): EvidenceMessage {
   const snippet = redactString(input.message.text ?? "");
+  const senderDisplayName = input.message.senderId
+    ? store.displayNameForContact(input.message.senderId, input.message.senderDisplayName)
+    : input.message.senderDisplayName;
+  const chatDisplayName = store.displayNameForChat(
+    input.message.chatId,
+    input.message.chatKind,
+    input.message.chatDisplayName
+  );
 
   return {
     messageId: input.message.messageId,
     threadId: input.threadId,
     chatId: input.message.chatId,
-    chatDisplayName: input.message.chatDisplayName,
-    senderDisplayName: input.message.senderDisplayName,
+    chatDisplayName,
+    senderDisplayName,
     occurredAt: input.message.occurredAt,
     snippet,
     score: input.score
@@ -272,7 +284,7 @@ function checkEvidenceSufficiency(
 function generateLocalAnswer(evidencePack: EvidencePack): string {
   if (evidencePack.intent === "action_items") {
     const items = evidencePack.evidence
-      .map((item) => `${item.snippet} [${item.messageId}]`)
+      .map((item) => `${item.senderDisplayName ?? item.chatDisplayName ?? "Unknown"}: ${item.snippet} [${item.messageId}]`)
       .join(" ");
     return `Based on your messages, these items may need attention today: ${items}`;
   }

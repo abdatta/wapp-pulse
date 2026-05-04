@@ -3,7 +3,13 @@ import { loadScenarioFixture } from "../fixtures/scenario";
 import { ingestScenarioReplay } from "../ingest/ingestReplay";
 import { redactString } from "../privacy/redaction";
 import { recomputeScores } from "../scoring/scoring";
-import { LocalMessageStore, type StoredMessage, type StoredScore, type StoredThread } from "../storage/localStore";
+import {
+  LocalMessageStore,
+  type StoredMessage,
+  type StoredScore,
+  type StoredThread,
+  type ThreadStakeholder
+} from "../storage/localStore";
 
 export type DashboardSeedOptions = {
   fixturePath?: string;
@@ -23,6 +29,7 @@ export type DashboardMessage = {
 
 export type DashboardThread = StoredThread & {
   messageIds: string[];
+  stakeholders: ThreadStakeholder[];
   score?: StoredScore;
 };
 
@@ -58,8 +65,10 @@ export function toDashboardMessage(store: LocalMessageStore, message: StoredMess
   return {
     messageId: message.messageId,
     chatId: message.chatId,
-    chatDisplayName: message.chatDisplayName,
-    senderDisplayName: message.senderDisplayName,
+    chatDisplayName: store.displayNameForChat(message.chatId, message.chatKind, message.chatDisplayName),
+    senderDisplayName: message.senderId
+      ? store.displayNameForContact(message.senderId, message.senderDisplayName)
+      : message.senderDisplayName,
     text: message.text ? redactString(message.text) : undefined,
     occurredAt: message.occurredAt,
     threadId: assignment?.isActive ? assignment.threadId : undefined,
@@ -72,6 +81,7 @@ export function toDashboardThread(store: LocalMessageStore, thread: StoredThread
     ...thread,
     title: redactString(thread.title),
     messageIds: store.getThreadMessageIds(thread.threadId),
+    stakeholders: store.getThreadStakeholders(thread.threadId),
     score: store.getScore("thread", thread.threadId)
   };
 }

@@ -12,6 +12,8 @@ The project currently uses synthetic replay data only. It does not connect to a 
 - Deterministic thread assignment and evolving thread state.
 - Deterministic importance, urgency, stale decay, and attention queue scoring.
 - Retrieval-first AI-query with evidence sufficiency checks, citations, redaction, and "not enough evidence" refusals.
+- Contact/group identity projection, aliases, name-aware search, and thread stakeholder sections.
+- Privacy controls for manual include/exclude, manual-pending future real connector chats, chat data deletion, and raw event retention.
 - Privacy-filtered local API and minimal local dashboard.
 
 ## Run The Dashboard
@@ -35,12 +37,13 @@ The dashboard is seeded from synthetic fixtures and exposes messages, search, th
 npm run typecheck
 npm test
 npm run test:e2e
+npm run eval:phase07
 npm run eval:final
 npm run eval:ai
 npm run eval:cumulative
 ```
 
-Phase-specific evals are also available as `npm run eval:phase00` through `npm run eval:phase06`.
+Phase-specific evals are also available as `npm run eval:phase00` through `npm run eval:phase07`.
 
 ## Runtime And Storage Decision
 
@@ -51,6 +54,8 @@ Runtime requirement: Node.js 22 or newer with `node:sqlite` available. Node prin
 ## Privacy Boundary
 
 Private excluded chats are omitted from search, threads, scores, attention queue, AI-query evidence, API responses, dashboard views, logs, prompt payloads, and eval reports. Secret-like strings are redacted before dashboard/API/query output.
+
+Visible surfaces prefer contact names, group names, and user aliases over phone numbers or opaque ids. Thread stakeholder sections show involved visible people, group context, sender attribution, message counts, and latest activity.
 
 Raw synthetic fixtures may include adversarial private or secret-like values only to prove redaction and exclusion behavior. Do not place real personal WhatsApp data in tracked fixtures.
 
@@ -68,4 +73,3 @@ The mock WhatsApp/whatsmeow-style connector is eval-only. A future real connecto
 - No packaged desktop app.
 - No user-managed retention or export workflow yet.
 - Threading, scoring, and AI-query are deterministic baselines intended to be improved behind the existing eval gates.
-

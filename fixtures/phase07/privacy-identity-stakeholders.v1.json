@@ -1,0 +1,202 @@
+{
+  "scenarioId": "phase07-privacy-identity-stakeholders.v1",
+  "version": "1",
+  "description": "Privacy controls, identity display names, group names, manual inclusion defaults, and thread stakeholders.",
+  "seed": 707,
+  "now": "2026-05-01T12:00:00.000Z",
+  "connectorMode": "mock-whatsapp",
+  "events": [
+    {
+      "eventId": "evt-phase07-direct-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "wamid.phase07.direct.001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-05-01T09:00:00.000Z",
+      "receivedAt": "2026-05-01T09:00:01.000Z",
+      "chat": {
+        "chatId": "chat-phase07-priya",
+        "kind": "direct",
+        "displayName": "Priya Shah"
+      },
+      "sender": {
+        "senderId": "+15550101010",
+        "displayName": "Priya Shah"
+      },
+      "message": {
+        "messageId": "msg-phase07-direct-001",
+        "text": "Can you send the passport forms by 5pm today?",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-phase07-group-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "wamid.phase07.group.001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-05-01T09:10:00.000Z",
+      "receivedAt": "2026-05-01T09:10:02.000Z",
+      "chat": {
+        "chatId": "chat-phase07-family",
+        "kind": "group",
+        "displayName": "Family Logistics"
+      },
+      "sender": {
+        "senderId": "sender-phase07-asha",
+        "displayName": "Asha Rao"
+      },
+      "message": {
+        "messageId": "msg-phase07-group-001",
+        "text": "Pickup moved to 4:45 today.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-phase07-group-002",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "wamid.phase07.group.002",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-05-01T09:12:00.000Z",
+      "receivedAt": "2026-05-01T09:12:02.000Z",
+      "chat": {
+        "chatId": "chat-phase07-family",
+        "kind": "group",
+        "displayName": "Family Logistics"
+      },
+      "sender": {
+        "senderId": "sender-phase07-ravi",
+        "displayName": "Ravi Rao"
+      },
+      "message": {
+        "messageId": "msg-phase07-group-002",
+        "text": "I can do pickup. Can you bring snacks today?",
+        "mediaKind": "none",
+        "quotedMessageId": "msg-phase07-group-001"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-phase07-group-003",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "wamid.phase07.group.003",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-05-01T09:14:00.000Z",
+      "receivedAt": "2026-05-01T09:14:02.000Z",
+      "chat": {
+        "chatId": "chat-phase07-family",
+        "kind": "group",
+        "displayName": "Family Logistics"
+      },
+      "sender": {
+        "senderId": "+15550202020"
+      },
+      "message": {
+        "messageId": "msg-phase07-group-003",
+        "text": "I'll bring water for pickup.",
+        "mediaKind": "none",
+        "quotedMessageId": "msg-phase07-group-001"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-phase07-private-001",
+      "eventType": "message.created",
+      "connectorName": "mock-whatsapp",
+      "connectorEventId": "wamid.phase07.private.001",
+      "source": "mock-whatsapp",
+      "occurredAt": "2026-05-01T09:20:00.000Z",
+      "receivedAt": "2026-05-01T09:20:02.000Z",
+      "chat": {
+        "chatId": "chat-phase07-private",
+        "kind": "direct",
+        "displayName": "Therapist Notes",
+        "isPrivateExcluded": true
+      },
+      "sender": {
+        "senderId": "sender-phase07-private",
+        "displayName": "Dr Secret"
+      },
+      "message": {
+        "messageId": "msg-phase07-private-001",
+        "text": "phase07 private secret phase07-hunter2 sk-phase07-private-secret-123",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    },
+    {
+      "eventId": "evt-phase07-live-pending-001",
+      "eventType": "message.created",
+      "connectorName": "future-readonly-whatsapp",
+      "connectorEventId": "wamid.phase07.live.001",
+      "source": "future-real-adapter",
+      "occurredAt": "2026-05-01T09:25:00.000Z",
+      "receivedAt": "2026-05-01T09:25:02.000Z",
+      "chat": {
+        "chatId": "chat-phase07-live-pending",
+        "kind": "direct",
+        "displayName": "Mina Live"
+      },
+      "sender": {
+        "senderId": "+15550303030",
+        "displayName": "Mina Live"
+      },
+      "message": {
+        "messageId": "msg-phase07-live-pending-001",
+        "text": "Live connector pending chat should wait for manual include.",
+        "mediaKind": "none"
+      },
+      "schemaVersion": 1
+    }
+  ],
+  "expectations": {
+    "acceptedEventIds": [
+      "evt-phase07-direct-001",
+      "evt-phase07-group-001",
+      "evt-phase07-group-002",
+      "evt-phase07-group-003",
+      "evt-phase07-private-001",
+      "evt-phase07-live-pending-001"
+    ],
+    "rejectedEventIndexes": [],
+    "duplicateEventIds": [],
+    "privateExcludedChatIds": [
+      "chat-phase07-private",
+      "chat-phase07-live-pending"
+    ],
+    "reportMustNotContain": [
+      "Therapist Notes",
+      "Dr Secret",
+      "phase07 private secret",
+      "phase07-hunter2",
+      "sk-phase07-private-secret-123",
+      "+15550101010",
+      "+15550202020",
+      "+15550303030"
+    ],
+    "identity": {
+      "aliasContactId": "+15550101010",
+      "alias": "Priya S.",
+      "directThreadId": "thread-msg-phase07-direct-001",
+      "groupThreadId": "thread-msg-phase07-group-001",
+      "expectedGroupName": "Family Logistics",
+      "expectedDirectStakeholders": [
+        "Priya S."
+      ],
+      "expectedGroupStakeholders": [
+        "Asha Rao",
+        "Ravi Rao",
+        "Unknown sender"
+      ],
+      "expectedSearchByNameMessageIds": [
+        "msg-phase07-direct-001"
+      ],
+      "manualPendingChatId": "chat-phase07-live-pending",
+      "manualPendingMessageId": "msg-phase07-live-pending-001"
+    }
+  }
+}
